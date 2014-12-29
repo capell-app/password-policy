@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
+use UnexpectedValueException;
 
 final class PasswordPolicyRule implements ValidationRule
 {
@@ -129,6 +130,10 @@ final class PasswordPolicyRule implements ValidationRule
         }
 
         foreach ($passwordHashes as $passwordHash) {
+            if (! is_string($passwordHash)) {
+                throw new UnexpectedValueException('Password history must contain password hashes.');
+            }
+
             if (Hash::check($password, $passwordHash)) {
                 return true;
             }
