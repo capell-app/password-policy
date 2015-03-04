@@ -37,26 +37,101 @@ Screenshot contract: `docs/screenshots.json`.
 
 ![Forced password change form](docs/screenshots/forced-password-change.png)
 
-- Password Policy settings page (admin, required).
-- Forced password change form (admin, required).
-- User table password policy columns and filters (admin, required).
+- Password Policy settings page (admin, required evidence).
+- Forced password change form (admin, required evidence).
+- User table password policy columns and filters (admin, required evidence).
 
 ## Technical Shape
 
-- Service providers: `Capell\PasswordPolicy\Providers\PasswordPolicyServiceProvider`.
-- Config files: `packages/password-policy/config/capell-password-policy.php`.
-- Migrations: `packages/password-policy/database/migrations/2026_05_10_190863_01_add_password_policy_columns_to_users_table.php`, `packages/password-policy/database/migrations/2026_05_10_190863_02_create_password_policy_password_histories_table.php`, `packages/password-policy/database/migrations/2026_07_08_000001_add_password_policy_notification_timestamps_to_users_table.php`.
-- Settings migrations: `packages/password-policy/database/settings/2026_05_10_190864_01_create_password_policy_settings.php`, `packages/password-policy/database/settings/2026_06_04_000001_01_add_password_complexity_settings.php`, `packages/password-policy/database/settings/2026_06_16_000001_01_add_password_expiry_warning_settings.php`.
-- Settings classes: `PasswordPolicySettings`.
-- Filament classes: `PasswordPolicyPanelExtender`, `PasswordPolicyUserResourceBridge`, `ForcedPasswordChangePage`, `PasswordPolicySettingsPage`, `PasswordPolicySettingsSchema`. The user resource bridge owns both admin user password lifecycle hooks and table contributions.
-- Events: `PasswordChanged`, `PasswordExpired`, `UserMarkedForPasswordChange`.
-- Actions: `BuildPasswordSecurityPostureReportAction`, `EvaluatePasswordPolicyAction`, `MarkUserForPasswordChangeAction`, `NotifyPasswordPolicyLifecycleEventAction`, `PrunePasswordHistoryAction`, `RecordPasswordHistoryAction`, `SendPasswordExpiryWarningNotificationsAction`, `UpdatePasswordAction`, `ValidatePasswordChangeAction`.
-- Data objects: `PasswordChangeData`, `PasswordPolicyStatusData`, `PasswordSecurityPostureReportData`, `ResolvedPasswordPolicySettingsData`.
-- Command signatures: `capell:password-policy:doctor`, `capell:password-policy:expire-stale`, `capell:password-policy:prune-history`, `capell:password-policy:require-change`, `capell:password-policy:send-expiry-warnings`.
-- Console command classes: `ExpireStalePasswordsCommand`, `PasswordPolicyDoctorCommand`, `PrunePasswordHistoryCommand`, `RequirePasswordChangeCommand`, `SendExpiryWarningsCommand`.
-- Manifest contributions: `admin-action-extender: Capell\PasswordPolicy\Manifest\PasswordPolicyAdminExtendersContribution`, `admin-page: Capell\PasswordPolicy\Manifest\PasswordPolicyAdminPagesContribution`, `console-command: Capell\PasswordPolicy\Manifest\PasswordPolicyConsoleCommandsContribution`, `health-check: Capell\PasswordPolicy\Manifest\PasswordPolicyHealthContribution`, `setting: Capell\PasswordPolicy\Manifest\PasswordPolicySettingsContribution`.
-- Health checks: `Capell\PasswordPolicy\Health\PasswordPolicyHealthCheck`.
-- Blade views: `packages/password-policy/resources/views/filament/pages/forced-password-change.blade.php`.
+### Service providers
+
+- `Capell\PasswordPolicy\Providers\PasswordPolicyServiceProvider`
+
+### Config files
+
+- `packages/password-policy/config/capell-password-policy.php`
+
+### Migrations
+
+- `packages/password-policy/database/migrations/2026_05_10_190863_01_add_password_policy_columns_to_users_table.php`
+- `packages/password-policy/database/migrations/2026_05_10_190863_02_create_password_policy_password_histories_table.php`
+- `packages/password-policy/database/migrations/2026_07_08_000001_add_password_policy_notification_timestamps_to_users_table.php`
+
+### Settings migrations
+
+- `packages/password-policy/database/settings/2026_05_10_190864_01_create_password_policy_settings.php`
+- `packages/password-policy/database/settings/2026_06_04_000001_01_add_password_complexity_settings.php`
+- `packages/password-policy/database/settings/2026_06_16_000001_01_add_password_expiry_warning_settings.php`
+
+### Settings classes
+
+- `PasswordPolicySettings`
+
+### Filament classes
+
+- `PasswordPolicyPanelExtender`
+- `PasswordPolicyUserResourceBridge`
+- `ForcedPasswordChangePage`
+- `PasswordPolicySettingsPage`
+- `PasswordPolicySettingsSchema`
+
+### Events
+
+- `PasswordChanged`
+- `PasswordExpired`
+- `UserMarkedForPasswordChange`
+
+### Actions
+
+- `BuildPasswordSecurityPostureReportAction`
+- `EvaluatePasswordPolicyAction`
+- `MarkUserForPasswordChangeAction`
+- `NotifyPasswordPolicyLifecycleEventAction`
+- `PrunePasswordHistoryAction`
+- `RecordPasswordHistoryAction`
+- `SendPasswordExpiryWarningNotificationsAction`
+- `UpdatePasswordAction`
+- `ValidatePasswordChangeAction`
+
+### Data objects
+
+- `PasswordChangeData`
+- `PasswordPolicyStatusData`
+- `PasswordSecurityPostureReportData`
+- `ResolvedPasswordPolicySettingsData`
+
+### Command signatures
+
+- `capell:password-policy:doctor`
+- `capell:password-policy:expire-stale`
+- `capell:password-policy:prune-history`
+- `capell:password-policy:require-change`
+- `capell:password-policy:send-expiry-warnings`
+
+### Console command classes
+
+- `ExpireStalePasswordsCommand`
+- `PasswordPolicyDoctorCommand`
+- `PrunePasswordHistoryCommand`
+- `RequirePasswordChangeCommand`
+- `SendExpiryWarningsCommand`
+
+### Manifest contributions
+
+- `admin-action-extender: Capell\PasswordPolicy\Manifest\PasswordPolicyAdminExtendersContribution`
+- `admin-page: Capell\PasswordPolicy\Manifest\PasswordPolicyAdminPagesContribution`
+- `console-command: Capell\PasswordPolicy\Manifest\PasswordPolicyConsoleCommandsContribution`
+- `health-check: Capell\PasswordPolicy\Manifest\PasswordPolicyHealthContribution`
+- `setting: Capell\PasswordPolicy\Manifest\PasswordPolicySettingsContribution`
+
+### Health checks
+
+- `Capell\PasswordPolicy\Health\PasswordPolicyHealthCheck`
+
+### Blade views
+
+- `packages/password-policy/resources/views/filament/pages/forced-password-change.blade.php`
+
 
 ## Data Model
 
@@ -71,7 +146,7 @@ Screenshot contract: `docs/screenshots.json`.
 - Required packages: `capell-app/admin`, `capell-app/core`.
 - Admin navigation: declares `admin-page: PasswordPolicyAdminPagesContribution`; each Filament page or resource controls its own navigation visibility.
 - Admin/editor extensions: `admin-action-extender: PasswordPolicyAdminExtendersContribution`.
-- Permissions: none declared in `capell.json`.
+- Permissions: Shield-generated page permissions for `Capell\PasswordPolicy\Filament\Pages\PasswordPolicySettingsPage` (names and grants depend on host Shield configuration).
 - Public routes: none declared.
 - Database changes: package migrations are declared.
 - Config: `config/capell-password-policy.php`.
@@ -90,14 +165,14 @@ Screenshot contract: `docs/screenshots.json`.
 
 | Symptom | Likely cause | Check | Fix |
 | --- | --- | --- | --- |
+| Package health check reports a problem | Package configuration or runtime dependencies are not ready | Run `php artisan capell:password-policy:doctor` | Follow the reported checks, then rerun the doctor command |
 | Package surface is missing after install | Provider or manifest is not loaded | Confirm `capell.json`, package `composer.json`, and provider registration | Reinstall the package, refresh Composer autoload, and clear host caches |
 | Admin screen or command fails on missing table | Package migrations have not run | Check the tables listed in `Data Model` | Run host migrations and rerun the focused package test |
 
 ## Quick Start
 
 1. Install the package: `composer require capell-app/password-policy`.
-2. Run the required setup: `php artisan migrate`.
-3. Open the Password Policy settings page and confirm the admin workflow loads.
+2. Open the package admin surface at `/password-policy/settings` and confirm Password Policy is available.
 
 ## Next Steps
 
