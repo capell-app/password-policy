@@ -47,6 +47,7 @@ class PasswordPolicySettingsSchema implements HasSchema
                 ->schema([
                     TextInput::make('minimum_password_length')
                         ->label(__('capell-password-policy::settings.minimum_password_length'))
+                        ->helperText(__('capell-password-policy::settings.minimum_password_length_helper'))
                         ->integer()
                         ->minValue(8)
                         ->required(),

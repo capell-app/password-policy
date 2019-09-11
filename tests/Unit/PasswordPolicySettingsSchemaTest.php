@@ -18,6 +18,7 @@ use Capell\PasswordPolicy\Settings\PasswordPolicySettings;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
@@ -48,6 +49,40 @@ it('builds settings schema controls and exposes package metadata', function (): 
         ->and($fourthGridComponents[0])->toBeInstanceOf(Toggle::class)
         ->and($fourthGridComponents[1])->toBeInstanceOf(Toggle::class)
         ->and($fourthGridComponents[2])->toBeInstanceOf(TextInput::class);
+});
+
+it('describes the minimum password length setting and enforces its value', function (): void {
+    $components = PasswordPolicySettingsSchema::make(Schema::make());
+    $complexityGridComponents = rawPasswordPolicySettingsChildComponentsForHelper($components[2]);
+    $helperText = rawPasswordPolicySettingsHelperText($complexityGridComponents[0]);
+
+    expect($helperText)->toBe('Sets the minimum number of characters required for new passwords.');
+
+    $settings = PasswordPolicySettings::instance();
+    $settings->minimum_password_length = 12;
+    $settings->save();
+
+    expect(function (): void {
+        ValidatePasswordChangeAction::run(
+            null,
+            new PasswordChangeData(
+                password: 'short-pass',
+                passwordConfirmation: 'short-pass',
+                requireCurrentPassword: false,
+            ),
+            false,
+        );
+    })->toThrow(ValidationException::class);
+
+    ValidatePasswordChangeAction::run(
+        null,
+        new PasswordChangeData(
+            password: 'long-enough-password',
+            passwordConfirmation: 'long-enough-password',
+            requireCurrentPassword: false,
+        ),
+        false,
+    );
 });
 
 it('does not register settings or config while the package is uninstalled', function (): void {
@@ -217,4 +252,68 @@ function rawPasswordPolicySettingsChildComponents(Grid $grid): array
     $childComponents = $reflectionProperty->getValue($grid);
 
     return $childComponents['default'] ?? [];
+}
+
+function rawPasswordPolicySettingsHelperText(mixed $field): string
+{
+    if (! $field instanceof TextInput) {
+        throw new RuntimeException('Expected a password policy text input.');
+    }
+
+    $reflectionProperty = new ReflectionProperty($field, 'childComponents');
+    $childComponents = $reflectionProperty->getValue($field);
+
+    if (! is_array($childComponents)) {
+        throw new RuntimeException('Expected password policy child components.');
+    }
+
+    $helperTextFactory = $childComponents['below_content'] ?? null;
+
+    if (! is_callable($helperTextFactory)) {
+        throw new RuntimeException('Expected a helper text factory.');
+    }
+
+    $helperText = $helperTextFactory($field);
+
+    if (! $helperText instanceof Text) {
+        throw new RuntimeException('Expected helper text content.');
+    }
+
+    $content = $helperText->getContent();
+
+    if (! is_string($content)) {
+        throw new RuntimeException('Expected string helper text content.');
+    }
+
+    return $content;
+}
+
+/**
+ * @return array<int, object>
+ */
+function rawPasswordPolicySettingsChildComponentsForHelper(mixed $component): array
+{
+    if (! $component instanceof Grid) {
+        throw new RuntimeException('Expected a password policy settings grid.');
+    }
+
+    $reflectionProperty = new ReflectionProperty($component, 'childComponents');
+    $childComponents = $reflectionProperty->getValue($component);
+    $defaultComponents = is_array($childComponents) ? ($childComponents['default'] ?? []) : null;
+
+    if (! is_array($defaultComponents)) {
+        throw new RuntimeException('Expected password policy grid components.');
+    }
+
+    $components = [];
+
+    foreach ($defaultComponents as $childComponent) {
+        if (! is_object($childComponent)) {
+            throw new RuntimeException('Expected object grid components.');
+        }
+
+        $components[] = $childComponent;
+    }
+
+    return $components;
 }
