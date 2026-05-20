@@ -10,11 +10,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (! Schema::hasTable('users') || Schema::hasTable('password_security_password_histories')) {
+        if (! Schema::hasTable('users') || Schema::hasTable('password_policy_password_histories')) {
             return;
         }
 
-        Schema::create('password_security_password_histories', function (Blueprint $table): void {
+        Schema::create('password_policy_password_histories', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
             $table->string('password');
@@ -24,6 +24,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('password_security_password_histories');
+        Schema::dropIfExists('password_policy_password_histories');
     }
 };

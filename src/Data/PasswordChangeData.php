@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Capell\PasswordSecurity\Data;
+namespace Capell\PasswordPolicy\Data;
 
 use Spatie\LaravelData\Data;
 

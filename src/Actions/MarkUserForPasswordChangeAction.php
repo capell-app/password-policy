@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Capell\PasswordSecurity\Actions;
+namespace Capell\PasswordPolicy\Actions;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;

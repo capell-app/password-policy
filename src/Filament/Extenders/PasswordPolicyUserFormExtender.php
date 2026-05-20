@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Capell\PasswordSecurity\Filament\Extenders;
+namespace Capell\PasswordPolicy\Filament\Extenders;
 
 use Capell\Admin\Contracts\Extenders\UserFormExtender;
-use Capell\PasswordSecurity\Actions\RecordPasswordHistoryAction;
-use Capell\PasswordSecurity\Actions\ValidatePasswordChangeAction;
-use Capell\PasswordSecurity\Data\PasswordChangeData;
-use Capell\PasswordSecurity\Support\PasswordSecuritySettingsResolver;
+use Capell\PasswordPolicy\Actions\RecordPasswordHistoryAction;
+use Capell\PasswordPolicy\Actions\ValidatePasswordChangeAction;
+use Capell\PasswordPolicy\Data\PasswordChangeData;
+use Capell\PasswordPolicy\Support\PasswordPolicySettingsResolver;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
 
-class PasswordSecurityUserFormExtender implements UserFormExtender
+class PasswordPolicyUserFormExtender implements UserFormExtender
 {
     public function mutateDataBeforeCreate(array $data): array
     {
@@ -20,7 +20,7 @@ class PasswordSecurityUserFormExtender implements UserFormExtender
             return $data;
         }
 
-        $settings = resolve(PasswordSecuritySettingsResolver::class)->settings();
+        $settings = resolve(PasswordPolicySettingsResolver::class)->settings();
 
         ValidatePasswordChangeAction::run(
             null,
@@ -33,7 +33,7 @@ class PasswordSecurityUserFormExtender implements UserFormExtender
 
     public function afterCreate(Model $record): void
     {
-        $this->persistPasswordSecurityAttributes($record);
+        $this->persistPasswordPolicyAttributes($record);
     }
 
     public function mutateDataBeforeSave(Model $record, array $data): array
@@ -42,7 +42,7 @@ class PasswordSecurityUserFormExtender implements UserFormExtender
             return $data;
         }
 
-        $settings = resolve(PasswordSecuritySettingsResolver::class)->settings();
+        $settings = resolve(PasswordPolicySettingsResolver::class)->settings();
 
         ValidatePasswordChangeAction::run(
             $record,
@@ -61,7 +61,7 @@ class PasswordSecurityUserFormExtender implements UserFormExtender
             return;
         }
 
-        $this->persistPasswordSecurityAttributes($record);
+        $this->persistPasswordPolicyAttributes($record);
     }
 
     /**
@@ -86,7 +86,7 @@ class PasswordSecurityUserFormExtender implements UserFormExtender
         );
     }
 
-    private function persistPasswordSecurityAttributes(Model $record): void
+    private function persistPasswordPolicyAttributes(Model $record): void
     {
         $values = [];
 

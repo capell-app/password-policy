@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Capell\PasswordSecurity\Actions;
+namespace Capell\PasswordPolicy\Actions;
 
-use Capell\PasswordSecurity\Data\PasswordChangeData;
-use Capell\PasswordSecurity\Support\PasswordSecuritySettingsResolver;
+use Capell\PasswordPolicy\Data\PasswordChangeData;
+use Capell\PasswordPolicy\Support\PasswordPolicySettingsResolver;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -18,7 +18,7 @@ class UpdatePasswordAction
 
     public function handle(Model $user, PasswordChangeData $input): void
     {
-        $settings = resolve(PasswordSecuritySettingsResolver::class)->settings();
+        $settings = resolve(PasswordPolicySettingsResolver::class)->settings();
 
         ValidatePasswordChangeAction::run($user, $input, $settings->compromisedPasswordChecksEnabled);
 

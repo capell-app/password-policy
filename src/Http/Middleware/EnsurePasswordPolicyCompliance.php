@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Capell\PasswordSecurity\Http\Middleware;
+namespace Capell\PasswordPolicy\Http\Middleware;
 
-use Capell\PasswordSecurity\Actions\EvaluatePasswordSecurityAction;
-use Capell\PasswordSecurity\Filament\Pages\ForcedPasswordChangePage;
+use Capell\PasswordPolicy\Actions\EvaluatePasswordPolicyAction;
+use Capell\PasswordPolicy\Filament\Pages\ForcedPasswordChangePage;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-class EnsurePasswordSecurityCompliance
+class EnsurePasswordPolicyCompliance
 {
     public function handle(Request $request, Closure $next): Response
     {
@@ -21,7 +21,7 @@ class EnsurePasswordSecurityCompliance
             return $next($request);
         }
 
-        if (! EvaluatePasswordSecurityAction::run($user)->shouldRedirect()) {
+        if (! EvaluatePasswordPolicyAction::run($user)->shouldRedirect()) {
             return $next($request);
         }
 
@@ -30,7 +30,10 @@ class EnsurePasswordSecurityCompliance
 
     private function isAllowedRoute(Request $request): bool
     {
-        return $request->is('admin/password-security/change-password')
-            || $request->routeIs('filament.admin.auth.logout');
+        if ($request->is('admin/password-policy/change-password')) {
+            return true;
+        }
+
+        return $request->routeIs('filament.admin.auth.logout');
     }
 }

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Capell\PasswordSecurity\Data;
+namespace Capell\PasswordPolicy\Data;
 
 use Spatie\LaravelData\Data;
 
-class PasswordSecurityStatusData extends Data
+class PasswordPolicyStatusData extends Data
 {
     public function __construct(
         public bool $mustChangePassword,

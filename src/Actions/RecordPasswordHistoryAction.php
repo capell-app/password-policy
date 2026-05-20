@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Capell\PasswordSecurity\Actions;
+namespace Capell\PasswordPolicy\Actions;
 
-use Capell\PasswordSecurity\Support\PasswordSecuritySettingsResolver;
+use Capell\PasswordPolicy\Support\PasswordPolicySettingsResolver;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -16,13 +16,13 @@ class RecordPasswordHistoryAction
 
     public function handle(Model $user, string $passwordHash): void
     {
-        $settings = resolve(PasswordSecuritySettingsResolver::class)->settings();
+        $settings = resolve(PasswordPolicySettingsResolver::class)->settings();
 
-        if (! $settings->passwordHistoryEnabled || ! Schema::hasTable('password_security_password_histories')) {
+        if (! $settings->passwordHistoryEnabled || ! Schema::hasTable('password_policy_password_histories')) {
             return;
         }
 
-        DB::table('password_security_password_histories')->insert([
+        DB::table('password_policy_password_histories')->insert([
             'user_id' => $user->getKey(),
             'password' => $passwordHash,
             'created_at' => now(),

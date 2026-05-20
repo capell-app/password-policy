@@ -2,14 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Capell\PasswordSecurity\Settings;
+namespace Capell\PasswordPolicy\Settings;
 
 use Capell\Core\Contracts\SettingsContract;
 use Capell\Core\Contracts\SettingsSchemaContract;
-use Capell\PasswordSecurity\Filament\Settings\PasswordSecuritySettingsSchema;
+use Capell\PasswordPolicy\Filament\Settings\PasswordPolicySettingsSchema;
+use Override;
 use Spatie\LaravelSettings\Settings;
 
-class PasswordSecuritySettings extends Settings implements SettingsContract, SettingsSchemaContract
+class PasswordPolicySettings extends Settings implements SettingsContract, SettingsSchemaContract
 {
     public bool $password_expiry_enabled;
 
@@ -25,12 +26,12 @@ class PasswordSecuritySettings extends Settings implements SettingsContract, Set
 
     public static function group(): string
     {
-        return 'password_security';
+        return 'password_policy';
     }
 
     public static function schema(): string
     {
-        return PasswordSecuritySettingsSchema::class;
+        return PasswordPolicySettingsSchema::class;
     }
 
     public static function instance(): self
@@ -38,6 +39,7 @@ class PasswordSecuritySettings extends Settings implements SettingsContract, Set
         return resolve(self::class);
     }
 
+    #[Override]
     public function refresh(): self
     {
         parent::refresh();

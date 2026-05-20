@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Capell\PasswordSecurity\Actions;
+namespace Capell\PasswordPolicy\Actions;
 
-use Capell\PasswordSecurity\Data\PasswordChangeData;
-use Capell\PasswordSecurity\Support\PasswordSecuritySettingsResolver;
+use Capell\PasswordPolicy\Data\PasswordChangeData;
+use Capell\PasswordPolicy\Support\PasswordPolicySettingsResolver;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -27,7 +27,7 @@ class ValidatePasswordChangeAction
             && ! Hash::check((string) $input->currentPassword, (string) $user->getAttribute('password'))
         ) {
             throw ValidationException::withMessages([
-                'current_password' => __('capell-password-security::validation.current_password'),
+                'current_password' => __('capell-password-policy::validation.current_password'),
             ]);
         }
 
@@ -51,7 +51,7 @@ class ValidatePasswordChangeAction
 
     private function ensurePasswordHasNotBeenUsed(Model $user, string $password): void
     {
-        $settings = resolve(PasswordSecuritySettingsResolver::class)->settings();
+        $settings = resolve(PasswordPolicySettingsResolver::class)->settings();
 
         if (! $settings->passwordHistoryEnabled) {
             return;
@@ -59,8 +59,8 @@ class ValidatePasswordChangeAction
 
         $passwordHashes = collect([(string) $user->getAttribute('password')]);
 
-        if (Schema::hasTable('password_security_password_histories')) {
-            $historyHashes = DB::table('password_security_password_histories')
+        if (Schema::hasTable('password_policy_password_histories')) {
+            $historyHashes = DB::table('password_policy_password_histories')
                 ->where('user_id', $user->getKey())
                 ->latest('id')
                 ->limit(max(1, $settings->passwordHistoryCount))
@@ -72,7 +72,7 @@ class ValidatePasswordChangeAction
         foreach ($passwordHashes as $passwordHash) {
             if (Hash::check($password, $passwordHash)) {
                 throw ValidationException::withMessages([
-                    'password' => __('capell-password-security::validation.password_reused'),
+                    'password' => __('capell-password-policy::validation.password_reused'),
                 ]);
             }
         }

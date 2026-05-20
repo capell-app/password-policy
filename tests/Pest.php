@@ -2,6 +2,6 @@
 
 declare(strict_types=1);
 
-use Capell\PasswordSecurity\Tests\PasswordSecurityTestCase;
+use Capell\PasswordPolicy\Tests\PasswordPolicyTestCase;
 
-pest()->extend(PasswordSecurityTestCase::class)->in('Feature', 'Unit');
+pest()->extend(PasswordPolicyTestCase::class)->in(__DIR__);

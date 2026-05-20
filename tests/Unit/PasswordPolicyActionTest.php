@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 use Capell\Core\Database\Factories\UserFactory;
-use Capell\PasswordSecurity\Actions\EvaluatePasswordSecurityAction;
-use Capell\PasswordSecurity\Actions\UpdatePasswordAction;
-use Capell\PasswordSecurity\Data\PasswordChangeData;
-use Capell\PasswordSecurity\Settings\PasswordSecuritySettings;
+use Capell\PasswordPolicy\Actions\EvaluatePasswordPolicyAction;
+use Capell\PasswordPolicy\Actions\UpdatePasswordAction;
+use Capell\PasswordPolicy\Data\PasswordChangeData;
+use Capell\PasswordPolicy\Settings\PasswordPolicySettings;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
-uses()->group('password-security');
+uses()->group('password-policy');
 
 it('does nothing when all password security settings are disabled', function (): void {
     $user = UserFactory::new()->create([
@@ -19,13 +19,13 @@ it('does nothing when all password security settings are disabled', function ():
         'password_changed_at' => now()->subYears(2),
     ]);
 
-    $status = EvaluatePasswordSecurityAction::run($user);
+    $status = EvaluatePasswordPolicyAction::run($user);
 
     expect($status->shouldRedirect())->toBeFalse();
 });
 
 it('requires a password change for flagged users when force change is enabled', function (): void {
-    $settings = PasswordSecuritySettings::instance();
+    $settings = PasswordPolicySettings::instance();
     $settings->force_change_enabled = true;
     $settings->save();
 
@@ -33,14 +33,14 @@ it('requires a password change for flagged users when force change is enabled', 
         'must_change_password' => true,
     ]);
 
-    $status = EvaluatePasswordSecurityAction::run($user);
+    $status = EvaluatePasswordPolicyAction::run($user);
 
     expect($status->mustChangePassword)->toBeTrue()
         ->and($status->reason)->toBe('forced');
 });
 
 it('requires a password change when password expiry is enabled and expired', function (): void {
-    $settings = PasswordSecuritySettings::instance();
+    $settings = PasswordPolicySettings::instance();
     $settings->password_expiry_enabled = true;
     $settings->password_expiry_days = 30;
     $settings->save();
@@ -49,7 +49,7 @@ it('requires a password change when password expiry is enabled and expired', fun
         'password_changed_at' => now()->subDays(31),
     ]);
 
-    $status = EvaluatePasswordSecurityAction::run($user);
+    $status = EvaluatePasswordPolicyAction::run($user);
 
     expect($status->passwordExpired)->toBeTrue()
         ->and($status->reason)->toBe('expired');
@@ -79,7 +79,7 @@ it('updates the password, clears force change, and records the change time', fun
 });
 
 it('blocks recently used passwords when password history is enabled', function (): void {
-    $settings = PasswordSecuritySettings::instance();
+    $settings = PasswordPolicySettings::instance();
     $settings->password_history_enabled = true;
     $settings->password_history_count = 5;
     $settings->save();
@@ -99,7 +99,7 @@ it('blocks recently used passwords when password history is enabled', function (
 
     $user->refresh();
 
-    expect(fn () => UpdatePasswordAction::run(
+    expect(fn (): mixed => UpdatePasswordAction::run(
         $user,
         new PasswordChangeData(
             password: 'old-password',

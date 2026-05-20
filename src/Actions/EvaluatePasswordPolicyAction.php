@@ -2,36 +2,34 @@
 
 declare(strict_types=1);
 
-namespace Capell\PasswordSecurity\Actions;
+namespace Capell\PasswordPolicy\Actions;
 
-use Capell\PasswordSecurity\Data\PasswordSecurityStatusData;
-use Capell\PasswordSecurity\Support\PasswordSecuritySettingsResolver;
+use Capell\PasswordPolicy\Data\PasswordPolicyStatusData;
+use Capell\PasswordPolicy\Support\PasswordPolicySettingsResolver;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
 use Lorisleiva\Actions\Concerns\AsObject;
 
-class EvaluatePasswordSecurityAction
+class EvaluatePasswordPolicyAction
 {
     use AsObject;
 
-    public function handle(Model $user): PasswordSecurityStatusData
+    public function handle(Model $user): PasswordPolicyStatusData
     {
-        $settings = resolve(PasswordSecuritySettingsResolver::class)->settings();
+        $settings = resolve(PasswordPolicySettingsResolver::class)->settings();
 
-        if ($settings->forceChangeEnabled && Schema::hasColumn($user->getTable(), 'must_change_password')) {
-            if ((bool) $user->getAttribute('must_change_password')) {
-                return new PasswordSecurityStatusData(
-                    mustChangePassword: true,
-                    passwordExpired: false,
-                    reason: 'forced',
-                );
-            }
+        if ($settings->forceChangeEnabled && Schema::hasColumn($user->getTable(), 'must_change_password') && (bool) $user->getAttribute('must_change_password')) {
+            return new PasswordPolicyStatusData(
+                mustChangePassword: true,
+                passwordExpired: false,
+                reason: 'forced',
+            );
         }
 
         if (! $settings->passwordExpiryEnabled || ! Schema::hasColumn($user->getTable(), 'password_changed_at')) {
-            return new PasswordSecurityStatusData(false, false);
+            return new PasswordPolicyStatusData(false, false);
         }
 
         $changedAtValue = $user->getAttribute('password_changed_at');
@@ -40,7 +38,7 @@ class EvaluatePasswordSecurityAction
             : $this->parseChangedAt($changedAtValue);
 
         if (! $changedAt instanceof CarbonImmutable) {
-            return new PasswordSecurityStatusData(
+            return new PasswordPolicyStatusData(
                 mustChangePassword: false,
                 passwordExpired: true,
                 reason: 'missing_password_changed_at',
@@ -49,7 +47,7 @@ class EvaluatePasswordSecurityAction
 
         $expiresAt = $changedAt->addDays(max(1, $settings->passwordExpiryDays));
 
-        return new PasswordSecurityStatusData(
+        return new PasswordPolicyStatusData(
             mustChangePassword: false,
             passwordExpired: $expiresAt->isPast(),
             reason: $expiresAt->isPast() ? 'expired' : null,

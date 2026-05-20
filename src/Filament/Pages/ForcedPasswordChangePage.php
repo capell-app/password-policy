@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Capell\PasswordSecurity\Filament\Pages;
+namespace Capell\PasswordPolicy\Filament\Pages;
 
 use BackedEnum;
-use Capell\PasswordSecurity\Actions\UpdatePasswordAction;
-use Capell\PasswordSecurity\Data\PasswordChangeData;
+use Capell\PasswordPolicy\Actions\UpdatePasswordAction;
+use Capell\PasswordPolicy\Data\PasswordChangeData;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
@@ -32,11 +32,11 @@ class ForcedPasswordChangePage extends Page implements HasForms
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedKey;
 
-    protected static ?string $slug = 'password-security/change-password';
+    protected static ?string $slug = 'password-policy/change-password';
 
     protected static bool $shouldRegisterNavigation = false;
 
-    protected string $view = 'capell-password-security::filament.pages.forced-password-change';
+    protected string $view = 'capell-password-policy::filament.pages.forced-password-change';
 
     #[Override]
     public static function canAccess(): bool
@@ -52,7 +52,7 @@ class ForcedPasswordChangePage extends Page implements HasForms
     #[Override]
     public function getTitle(): string|Htmlable
     {
-        return __('capell-password-security::password_change.title');
+        return __('capell-password-policy::password_change.title');
     }
 
     public function form(Schema $schema): Schema
@@ -60,17 +60,17 @@ class ForcedPasswordChangePage extends Page implements HasForms
         return $schema
             ->components([
                 TextInput::make('current_password')
-                    ->label(__('capell-password-security::password_change.current_password'))
+                    ->label(__('capell-password-policy::password_change.current_password'))
                     ->password()
                     ->required()
                     ->autocomplete('current-password'),
                 TextInput::make('password')
-                    ->label(__('capell-password-security::password_change.password'))
+                    ->label(__('capell-password-policy::password_change.password'))
                     ->password()
                     ->required()
                     ->autocomplete('new-password'),
                 TextInput::make('password_confirmation')
-                    ->label(__('capell-password-security::password_change.password_confirmation'))
+                    ->label(__('capell-password-policy::password_change.password_confirmation'))
                     ->password()
                     ->required()
                     ->autocomplete('new-password')
@@ -99,7 +99,7 @@ class ForcedPasswordChangePage extends Page implements HasForms
 
         Notification::make()
             ->success()
-            ->title(__('capell-password-security::password_change.updated'))
+            ->title(__('capell-password-policy::password_change.updated'))
             ->send();
 
         return redirect('/admin');
