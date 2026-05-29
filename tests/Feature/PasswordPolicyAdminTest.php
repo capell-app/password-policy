@@ -10,9 +10,10 @@ use Capell\Admin\Facades\CapellAdmin;
 use Capell\Admin\Filament\Pages\SettingsPage;
 use Capell\Admin\Filament\Resources\Users\Pages\CreateUser;
 use Capell\Admin\Filament\Resources\Users\Pages\EditUser;
+use Capell\Admin\Filament\Widgets\Extensions\InstalledExtensionsWidget;
 use Capell\Admin\Support\Bridges\AdminBridgeRegistrar;
 use Capell\Admin\Support\CapellAdminManager;
-use Capell\Admin\Support\Extensions\ExtensionPageRegistry;
+use Capell\Admin\Support\Extensions\ExtensionManagementSurfaceRegistry;
 use Capell\Core\Database\Factories\UserFactory;
 use Capell\Core\Support\Settings\SettingsSchemaRegistry;
 use Capell\PasswordPolicy\Actions\MarkUserForPasswordChangeAction;
@@ -26,6 +27,7 @@ use Capell\PasswordPolicy\Providers\PasswordPolicyServiceProvider;
 use Capell\PasswordPolicy\Settings\PasswordPolicySettings;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
 use Capell\Tests\Support\LegacyAdminBridgeFallbackHost;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 
@@ -51,7 +53,7 @@ function invokePasswordPolicyProviderMethod(object $provider, string $method): v
 function resetPasswordPolicyAdminBridgeState(): void
 {
     app()->forgetInstance(CapellAdminManager::class);
-    app()->forgetInstance(ExtensionPageRegistry::class);
+    app()->forgetInstance(ExtensionManagementSurfaceRegistry::class);
     CapellAdmin::clearResolvedInstance(CapellAdminManager::class);
     CapellAdmin::clearAdminSurfaceContributions();
 }
@@ -81,11 +83,14 @@ it('declares its installable database migrations', function (): void {
     ]);
 });
 
-it('registers password policy settings as an extension page', function (): void {
-    $extensionPage = collect(resolve(ExtensionPageRegistry::class)->entries())
-        ->first(fn (array $extensionPage): bool => $extensionPage['page'] === PasswordPolicySettingsPage::class);
+it('registers password policy settings as an extension management surface', function (): void {
+    resetPasswordPolicyAdminBridgeState();
+    invokePasswordPolicyProviderMethod(new PasswordPolicyServiceProvider(app()), 'registerAdminSurface');
 
-    expect($extensionPage['page'] ?? null)->toBe(PasswordPolicySettingsPage::class);
+    $settingsSurfaces = resolve(ExtensionManagementSurfaceRegistry::class)
+        ->surfacesForPackage(PasswordPolicyServiceProvider::$packageName);
+
+    expect($settingsSurfaces[0]->settingsGroup ?? null)->toBe('password_policy');
 });
 
 it('registers the current password policy admin bridge surface', function (): void {
@@ -96,8 +101,11 @@ it('registers the current password policy admin bridge surface', function (): vo
         AdminBridgeContextData::forPackage(PasswordPolicyServiceProvider::$packageName),
     );
 
-    expect(resolve(ExtensionPageRegistry::class)->get(PasswordPolicyServiceProvider::$packageName))
-        ->toBe(PasswordPolicySettingsPage::class)
+    $settingsSurfaces = resolve(ExtensionManagementSurfaceRegistry::class)
+        ->surfacesForPackage(PasswordPolicyServiceProvider::$packageName);
+
+    expect($settingsSurfaces[0]->settingsGroup ?? null)
+        ->toBe('password_policy')
         ->and(CapellAdmin::getAdminSurfaceRegistry()->pages())->toContain(ForcedPasswordChangePage::class)
         ->and(CapellAdmin::getAdminSurfaceRegistry()->panelExtenders())->toContain(PasswordPolicyPanelExtender::class)
         ->and(collect(app()->tagged(UserFormExtender::TAG))->contains(
@@ -106,6 +114,28 @@ it('registers the current password policy admin bridge surface', function (): vo
         ->and(collect(app()->tagged(UserTableExtender::TAG))->contains(
             fn (object $extender): bool => $extender instanceof PasswordPolicyUserTableExtender,
         ))->toBeTrue();
+});
+
+it('opens password policy settings from the extensions page action modal', function (): void {
+    Permission::create(['name' => 'View:ExtensionsPage', 'guard_name' => 'web']);
+    auth()->user()->givePermissionTo('View:ExtensionsPage');
+
+    resetPasswordPolicyAdminBridgeState();
+    invokePasswordPolicyProviderMethod(new PasswordPolicyServiceProvider(app()), 'registerAdminSurface');
+
+    Livewire::test(InstalledExtensionsWidget::class)
+        ->assertSuccessful()
+        ->mountTableAction('manageExtension', PasswordPolicyServiceProvider::$packageName);
+
+    $settingsSurfaces = resolve(ExtensionManagementSurfaceRegistry::class)
+        ->surfacesForPackage(PasswordPolicyServiceProvider::$packageName);
+
+    expect($settingsSurfaces)->not->toBeEmpty();
+
+    expect($settingsSurfaces[0]->settingsGroup)
+        ->toBe('password_policy')
+        ->and($settingsSurfaces[0]->label)
+        ->toBe('capell-password-policy::settings.title');
 });
 
 it('keeps the legacy admin fallback when the bridge host is unavailable', function (): void {
@@ -123,7 +153,7 @@ it('keeps the legacy admin fallback when the bridge host is unavailable', functi
             ->map(fn (object $extender): string => $extender::class);
 
         expect($host->extensionPages[PasswordPolicyServiceProvider::$packageName] ?? [])
-            ->toContain(PasswordPolicySettingsPage::class)
+            ->toBe([])
             ->and(collect($host->surfaceContributions)->pluck('class'))->toContain(ForcedPasswordChangePage::class)
             ->and($adminPanelExtenders)->toContain(PasswordPolicyPanelExtender::class)
             ->and($userFormExtenders)->toContain(PasswordPolicyUserFormExtender::class)
@@ -238,6 +268,31 @@ it('uses the package history policy when admin users are edited with passwords',
         ])
         ->call('save')
         ->assertHasErrors(['password']);
+});
+
+it('adds password policy user table columns, filters, and require-change actions', function (): void {
+    $settings = PasswordPolicySettings::instance();
+    $settings->force_change_enabled = true;
+    $settings->password_expiry_days = 30;
+    $settings->save();
+
+    $extender = new PasswordPolicyUserTableExtender;
+    $user = UserFactory::new()->create([
+        'must_change_password' => false,
+        'password_changed_at' => now()->subDays(60),
+    ]);
+
+    $markUser = new ReflectionMethod($extender, 'markUser');
+    $expiredPasswordQuery = new ReflectionMethod($extender, 'expiredPasswordQuery');
+
+    expect($extender->columns())->toHaveCount(2)
+        ->and($extender->filters())->toHaveCount(3)
+        ->and($extender->recordActions())->toHaveCount(1)
+        ->and($extender->toolbarActions())->toHaveCount(1)
+        ->and($expiredPasswordQuery->invoke($extender, $user->newQuery()))->toBeInstanceOf(Builder::class)
+        ->and($markUser->invoke($extender, $user))->toBeNull();
+
+    expect((bool) $user->refresh()->getAttribute('must_change_password'))->toBeTrue();
 });
 
 it('hides force-change table actions when force-change enforcement is disabled', function (): void {
