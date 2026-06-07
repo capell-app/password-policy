@@ -30,8 +30,11 @@ use Capell\Tests\Support\Concerns\CreatesAdminUser;
 use Capell\Tests\Support\LegacyAdminBridgeFallbackHost;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 
 use function Pest\Laravel\get;
@@ -88,6 +91,25 @@ it('declares its installable database migrations', function (): void {
         '2026_05_10_190863_01_add_password_policy_columns_to_users_table',
         '2026_05_10_190863_02_create_password_policy_password_histories_table',
     ]);
+});
+
+it('backfills password change timestamps for existing users when installing columns', function (): void {
+    Schema::table('users', function (Blueprint $table): void {
+        if (Schema::hasColumn('users', 'must_change_password')) {
+            $table->dropColumn('must_change_password');
+        }
+
+        if (Schema::hasColumn('users', 'password_changed_at')) {
+            $table->dropColumn('password_changed_at');
+        }
+    });
+
+    $user = UserFactory::new()->create();
+    $migration = require __DIR__ . '/../../database/migrations/2026_05_10_190863_01_add_password_policy_columns_to_users_table.php';
+    $migration->up();
+
+    expect($user->refresh()->getAttribute('password_changed_at'))->not->toBeNull()
+        ->and((bool) $user->getAttribute('must_change_password'))->toBeFalse();
 });
 
 it('registers password policy settings as an extension management surface', function (): void {
@@ -182,6 +204,10 @@ it('saves password security settings from the package settings page', function (
             'password_expiry_enabled' => true,
             'password_expiry_days' => 45,
             'force_change_enabled' => true,
+            'minimum_password_length' => 12,
+            'require_mixed_case' => true,
+            'require_numbers' => true,
+            'require_symbols' => true,
             'compromised_password_checks_enabled' => true,
             'password_history_enabled' => true,
             'password_history_count' => 6,
@@ -194,6 +220,10 @@ it('saves password security settings from the package settings page', function (
     expect($settings->password_expiry_enabled)->toBeTrue()
         ->and($settings->password_expiry_days)->toBe(45)
         ->and($settings->force_change_enabled)->toBeTrue()
+        ->and($settings->minimum_password_length)->toBe(12)
+        ->and($settings->require_mixed_case)->toBeTrue()
+        ->and($settings->require_numbers)->toBeTrue()
+        ->and($settings->require_symbols)->toBeTrue()
         ->and($settings->compromised_password_checks_enabled)->toBeTrue()
         ->and($settings->password_history_enabled)->toBeTrue()
         ->and($settings->password_history_count)->toBe(6);
@@ -268,6 +298,13 @@ it('uses the package history policy when admin users are edited with passwords',
     expect(Hash::check('new-password', (string) $user->getAttribute('password')))->toBeTrue()
         ->and($user->getAttribute('password_changed_at'))->not->toBeNull()
         ->and((bool) $user->getAttribute('must_change_password'))->toBeFalse();
+
+    $historyHashes = DB::table('password_policy_password_histories')
+        ->where('user_id', $user->getKey())
+        ->pluck('password');
+
+    expect($historyHashes)->toHaveCount(1)
+        ->and(Hash::check('old-password', (string) $historyHashes->first()))->toBeTrue();
 
     Livewire::test(EditUser::class, ['record' => $user->getKey()])
         ->fillForm([
@@ -361,4 +398,27 @@ it('renders the forced password change page through Filament', function (): void
     Livewire::test(ForcedPasswordChangePage::class)
         ->assertSuccessful()
         ->assertSee(__('capell-password-policy::password_change.description'));
+});
+
+it('does not promote mock password policy captures as marketplace screenshots', function (): void {
+    /** @var array{marketplace: array{screenshots: list<array{path: string}>}} $manifest */
+    $manifest = json_decode((string) file_get_contents(__DIR__ . '/../../capell.json'), true, 512, JSON_THROW_ON_ERROR);
+
+    $paths = collect($manifest['marketplace']['screenshots'])
+        ->map(static fn (array $screenshot): string => $screenshot['path'])
+        ->all();
+
+    expect($paths)->toBe([
+        'docs/assets/marketplace/extension-card.jpg',
+        'docs/screenshots/password-policy-settings.png',
+        'docs/screenshots/password-policy-settings-dark.png',
+        'docs/screenshots/forced-password-change.png',
+        'docs/screenshots/forced-password-change-dark.png',
+        'docs/screenshots/user-password-policy-columns.png',
+        'docs/screenshots/user-password-policy-columns-dark.png',
+    ]);
+
+    foreach ($paths as $path) {
+        expect(is_file(__DIR__ . '/../../' . $path))->toBeTrue();
+    }
 });

@@ -1,6 +1,6 @@
 # Password Policy
 
-Password expiry, forced password changes, and password safety policy for Capell CMS.
+Admin password expiry, forced password changes, complexity rules, reuse history, and breached-password checks for Capell CMS.
 
 ## At A Glance
 
@@ -13,7 +13,7 @@ Password expiry, forced password changes, and password safety policy for Capell 
 
 ## Why It Helps Your Capell Workflow
 
-- Adds password expiry, forced password changes, and password safety policy for Capell admin and user accounts.
+- Adds password expiry, forced password changes, complexity rules, reuse history, and breached-password checks for Capell admin and user accounts.
 - Helps operators enforce account hygiene without custom middleware in each host app.
 - Pairs with login audit so security policy and authentication history can be reviewed together.
 
@@ -26,7 +26,7 @@ Password expiry, forced password changes, and password safety policy for Capell 
 ## What It Adds
 
 - Password expiry, forced password changes, and password safety policy for Capell CMS.
-- Settings-backed policy controls for password age, history, and forced changes.
+- Settings-backed policy controls for password age, complexity, history, compromised checks, and forced changes.
 - Admin-facing forced password change flow.
 
 ## Built With
@@ -61,6 +61,7 @@ This package makes its Composer dependencies visible because they are part of th
 | Filament  | `packages/password-policy/src/Filament`  | Admin resources, pages, widgets, and settings UI.                   |
 | HTTP      | `packages/password-policy/src/Http`      | Controllers, middleware, and request handling.                      |
 | Providers | `packages/password-policy/src/Providers` | Registration, extension hooks, routes, migrations, and resources.   |
+| Rules     | `packages/password-policy/src/Rules`     | Reusable host-auth validation rules for registration and reset flows. |
 | Resources | `packages/password-policy/resources`     | Views, translations, assets, and package resources.                 |
 | Config    | `packages/password-policy/config`        | Package configuration and publishable config.                       |
 | Database  | `packages/password-policy/database`      | Migrations, seeders, and settings migrations.                       |
@@ -93,8 +94,13 @@ This package makes its Composer dependencies visible because they are part of th
 
 - [docs index](docs/README.md)
 - [overview.md](docs/overview.md)
+- [fortify.md](docs/fortify.md)
 - [screenshots.json](docs/screenshots.json)
 - [credits-and-acknowledgements.md](docs/credits-and-acknowledgements.md)
+
+The required marketplace captures are declared in `docs/screenshots.json`, and
+`capell.json` promotes the extension card plus real Capell runner captures for
+the settings page, forced-change form, and Users-table policy columns.
 
 ## Testing
 
@@ -107,4 +113,5 @@ vendor/bin/pest packages/password-policy/tests --configuration=phpunit.xml
 ## Maintenance Notes
 
 - Put behaviour changes in `src/Actions/`; UI classes, commands, and controllers should call actions instead of owning domain logic.
+- Password expiry does not force-reset legacy users only because `password_changed_at` is missing. The install migration backfills existing users, and explicit `must_change_password` remains the operator-controlled reset path.
 - Use package `Data` classes at boundaries instead of passing anonymous arrays between layers.

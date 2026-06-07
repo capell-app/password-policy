@@ -5,15 +5,23 @@ declare(strict_types=1);
 namespace Capell\PasswordPolicy\Filament\Extenders;
 
 use Capell\Admin\Contracts\Extenders\UserFormExtender;
+use Capell\Core\Support\Database\RuntimeSchemaState;
+use Capell\PasswordPolicy\Actions\NotifyPasswordPolicyLifecycleEventAction;
 use Capell\PasswordPolicy\Actions\RecordPasswordHistoryAction;
 use Capell\PasswordPolicy\Actions\ValidatePasswordChangeAction;
 use Capell\PasswordPolicy\Data\PasswordChangeData;
+use Capell\PasswordPolicy\Enums\PasswordPolicyLifecycleEvent;
+use Capell\PasswordPolicy\Events\PasswordChanged;
 use Capell\PasswordPolicy\Support\PasswordPolicySettingsResolver;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Schema;
 
 class PasswordPolicyUserFormExtender implements UserFormExtender
 {
+    /**
+     * @var array<string, string>
+     */
+    private array $pendingPasswordHistoryHashes = [];
+
     public function mutateDataBeforeCreate(array $data): array
     {
         if ($this->hasNoPassword($data)) {
@@ -50,7 +58,7 @@ class PasswordPolicyUserFormExtender implements UserFormExtender
             $settings->compromisedPasswordChecksEnabled,
         );
 
-        RecordPasswordHistoryAction::run($record, (string) $record->getAttribute('password'));
+        $this->pendingPasswordHistoryHashes[$this->recordHistoryKey($record)] = (string) $record->getAttribute('password');
 
         return $data;
     }
@@ -61,7 +69,20 @@ class PasswordPolicyUserFormExtender implements UserFormExtender
             return;
         }
 
+        $recordHistoryKey = $this->recordHistoryKey($record);
+        $passwordHash = $this->pendingPasswordHistoryHashes[$recordHistoryKey] ?? null;
+        unset($this->pendingPasswordHistoryHashes[$recordHistoryKey]);
+
+        if (is_string($passwordHash) && $passwordHash !== '') {
+            RecordPasswordHistoryAction::run($record, $passwordHash);
+        }
+
         $this->persistPasswordPolicyAttributes($record);
+
+        NotifyPasswordPolicyLifecycleEventAction::run(
+            PasswordPolicyLifecycleEvent::PasswordChanged,
+            new PasswordChanged($record, 'password-policy.admin-user-form'),
+        );
     }
 
     /**
@@ -89,12 +110,13 @@ class PasswordPolicyUserFormExtender implements UserFormExtender
     private function persistPasswordPolicyAttributes(Model $record): void
     {
         $values = [];
+        $schema = resolve(RuntimeSchemaState::class);
 
-        if (Schema::hasColumn($record->getTable(), 'password_changed_at')) {
+        if ($schema->hasColumn($record->getTable(), 'password_changed_at')) {
             $values['password_changed_at'] = now();
         }
 
-        if (Schema::hasColumn($record->getTable(), 'must_change_password')) {
+        if ($schema->hasColumn($record->getTable(), 'must_change_password')) {
             $values['must_change_password'] = false;
         }
 
@@ -103,5 +125,10 @@ class PasswordPolicyUserFormExtender implements UserFormExtender
         }
 
         $record->forceFill($values)->save();
+    }
+
+    private function recordHistoryKey(Model $record): string
+    {
+        return $record->getTable() . ':' . $record->getKey();
     }
 }
