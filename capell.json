@@ -16,7 +16,12 @@
     "surfaces": ["admin", "console"],
     "dependencies": {
         "requires": ["capell-app/admin", "capell-app/core"],
-        "supports": [],
+        "supports": [
+            "capell-app/access-gate",
+            "capell-app/diagnostics",
+            "capell-app/login-audit",
+            "capell-app/privacy-center"
+        ],
         "conflicts": []
     },
     "providers": {
@@ -44,7 +49,11 @@
     },
     "settings": ["Capell\\PasswordPolicy\\Settings\\PasswordPolicySettings"],
     "permissions": [],
-    "capabilities": ["password-policy", "password-policy-admin", "password-policy-console"],
+    "capabilities": [
+        "password-policy",
+        "password-policy-admin",
+        "password-policy-console"
+    ],
     "performance": {
         "frontendRenderBudgetMs": 0,
         "adminQueryBudget": 40,

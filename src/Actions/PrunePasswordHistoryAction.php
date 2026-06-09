@@ -10,6 +10,9 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsObject;
 
+/**
+ * @method static int run(?int $keepCount = null, ?int $userId = null, bool $dryRun = false)
+ */
 final class PrunePasswordHistoryAction
 {
     use AsObject;
@@ -35,11 +38,17 @@ final class PrunePasswordHistoryAction
                     return;
                 }
 
-                $idsToPrune = DB::table('password_policy_password_histories')
-                    ->where('user_id', (int) $historyUserId)
-                    ->orderByDesc('created_at')
+                $idsToKeep = DB::table('password_policy_password_histories')
+                    ->where('user_id', (int) $historyUserId)->latest()
                     ->orderByDesc('id')
-                    ->skip($keepCount)
+                    ->limit($keepCount)
+                    ->pluck('id')
+                    ->all();
+
+                $idsToPrune = DB::table('password_policy_password_histories')
+                    ->where('user_id', (int) $historyUserId)->latest()
+                    ->orderByDesc('id')
+                    ->when($idsToKeep !== [], static fn (Builder $query): Builder => $query->whereNotIn('id', $idsToKeep))
                     ->pluck('id');
 
                 $deleted += $idsToPrune->count();
