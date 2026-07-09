@@ -35,6 +35,14 @@ class UpdatePasswordAction
                 $values['password_changed_at'] = now();
             }
 
+            if ($schema->hasColumn($user->getTable(), 'password_expiry_warning_sent_at')) {
+                $values['password_expiry_warning_sent_at'] = null;
+            }
+
+            if ($schema->hasColumn($user->getTable(), 'password_expired_notified_at')) {
+                $values['password_expired_notified_at'] = null;
+            }
+
             if ($schema->hasColumn($user->getTable(), 'must_change_password')) {
                 $values['must_change_password'] = false;
             }
