@@ -9,6 +9,7 @@ use Capell\PasswordPolicy\Notifications\PasswordExpiryWarningNotification;
 use Capell\PasswordPolicy\Support\PasswordPolicySettingsResolver;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -49,6 +50,10 @@ final class SendPasswordExpiryWarningNotificationsAction
             ->whereNotNull('password_changed_at')
             ->where('password_changed_at', '>', $windowStart)
             ->where('password_changed_at', '<=', $windowEnd)
+            ->where(function (Builder $query): void {
+                $query->whereNull('password_expiry_warning_sent_at')
+                    ->orWhereColumn('password_expiry_warning_sent_at', '<', 'password_changed_at');
+            })
             ->orderBy('id')
             ->chunkById(max(1, $chunkSize), function (EloquentCollection $users) use ($expiryDays, $now, &$sent): void {
                 foreach ($users as $user) {
@@ -66,6 +71,7 @@ final class SendPasswordExpiryWarningNotificationsAction
                     $daysRemaining = max(0, (int) $now->startOfDay()->diffInDays($expiresAt->startOfDay(), false));
 
                     $user->notify(new PasswordExpiryWarningNotification($expiresAt, $daysRemaining));
+                    $user->forceFill(['password_expiry_warning_sent_at' => $now])->save();
                     $sent++;
                 }
             });
@@ -79,7 +85,8 @@ final class SendPasswordExpiryWarningNotificationsAction
 
         return $schema->hasTable('users')
             && $schema->hasColumn('users', 'must_change_password')
-            && $schema->hasColumn('users', 'password_changed_at');
+            && $schema->hasColumn('users', 'password_changed_at')
+            && $schema->hasColumn('users', 'password_expiry_warning_sent_at');
     }
 
     /**

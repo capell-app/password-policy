@@ -4,4 +4,4 @@ declare(strict_types=1);
 
 use Capell\PasswordPolicy\Tests\PasswordPolicyTestCase;
 
-pest()->extend(PasswordPolicyTestCase::class)->in(__DIR__);
+pest()->extend(PasswordPolicyTestCase::class)->in('.');
