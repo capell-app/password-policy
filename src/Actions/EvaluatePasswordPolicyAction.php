@@ -48,10 +48,7 @@ class EvaluatePasswordPolicyAction
         $passwordExpired = $expiresAt->isPast();
 
         if ($passwordExpired) {
-            NotifyPasswordPolicyLifecycleEventAction::run(
-                PasswordPolicyLifecycleEvent::PasswordExpired,
-                new PasswordExpired($user, $expiresAt),
-            );
+            $this->notifyPasswordExpiredOnce($user, $expiresAt, $schema);
         }
 
         return new PasswordPolicyStatusData(
@@ -61,8 +58,38 @@ class EvaluatePasswordPolicyAction
         );
     }
 
+    private function notifyPasswordExpiredOnce(Model $user, CarbonImmutable $expiresAt, RuntimeSchemaState $schema): void
+    {
+        if (! $schema->hasColumn($user->getTable(), 'password_expired_notified_at')) {
+            NotifyPasswordPolicyLifecycleEventAction::run(
+                PasswordPolicyLifecycleEvent::PasswordExpired,
+                new PasswordExpired($user, $expiresAt),
+            );
+
+            return;
+        }
+
+        $notifiedAt = $this->parseChangedAt($user->getAttribute('password_expired_notified_at'));
+        $changedAt = $this->parseChangedAt($user->getAttribute('password_changed_at'));
+
+        if ($notifiedAt instanceof CarbonImmutable && (! $changedAt instanceof CarbonImmutable || $notifiedAt->gte($changedAt))) {
+            return;
+        }
+
+        NotifyPasswordPolicyLifecycleEventAction::run(
+            PasswordPolicyLifecycleEvent::PasswordExpired,
+            new PasswordExpired($user, $expiresAt),
+        );
+
+        $user->forceFill(['password_expired_notified_at' => CarbonImmutable::now()])->save();
+    }
+
     private function parseChangedAt(mixed $changedAtValue): ?CarbonImmutable
     {
+        if ($changedAtValue instanceof CarbonInterface) {
+            return CarbonImmutable::instance($changedAtValue);
+        }
+
         if (! is_string($changedAtValue) || $changedAtValue === '') {
             return null;
         }
