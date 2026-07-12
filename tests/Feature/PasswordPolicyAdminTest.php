@@ -48,12 +48,14 @@ uses(CreatesAdminUser::class)->group('password-policy');
 
 beforeEach(function (): void {
     Permission::create(['name' => 'View:SettingsPage', 'guard_name' => 'web']);
+    Permission::create(['name' => PasswordPolicySettingsPage::MANAGE_PERMISSION, 'guard_name' => 'web']);
     test()->actingAsAdmin();
     $adminUser = auth()->user();
 
     throw_if($adminUser === null, RuntimeException::class, 'Expected password policy admin user to be authenticated.');
 
     $adminUser->givePermissionTo('View:SettingsPage');
+    $adminUser->givePermissionTo(PasswordPolicySettingsPage::MANAGE_PERMISSION);
 });
 
 function invokePasswordPolicyProviderMethod(object $provider, string $method): void
@@ -92,7 +94,19 @@ it('declares its installable database migrations', function (): void {
     expect($package->migrationFileNames)->toBe([
         '2026_05_10_190863_01_add_password_policy_columns_to_users_table',
         '2026_05_10_190863_02_create_password_policy_password_histories_table',
+        '2026_07_08_000001_add_password_policy_notification_timestamps_to_users_table',
     ]);
+});
+
+it('requires the global manage permission to access password policy settings', function (): void {
+    $adminUser = UserFactory::new()->create();
+    test()->actingAs($adminUser);
+
+    expect(PasswordPolicySettingsPage::canAccess())->toBeFalse();
+
+    $adminUser->givePermissionTo(PasswordPolicySettingsPage::MANAGE_PERMISSION);
+
+    expect(PasswordPolicySettingsPage::canAccess())->toBeTrue();
 });
 
 it('declares its password policy console commands', function (): void {

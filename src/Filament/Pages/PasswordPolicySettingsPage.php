@@ -19,6 +19,8 @@ class PasswordPolicySettingsPage extends SettingsPage
 {
     use HasPageShield;
 
+    public const string MANAGE_PERMISSION = 'Manage:PasswordPolicySettingsPage';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedKey;
 
     protected static string $settings = PasswordPolicySettings::class;
@@ -36,7 +38,7 @@ class PasswordPolicySettingsPage extends SettingsPage
     #[Override]
     public static function canAccess(): bool
     {
-        return auth()->check();
+        return auth()->user()?->can(self::MANAGE_PERMISSION) === true;
     }
 
     #[Override]

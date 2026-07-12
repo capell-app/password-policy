@@ -54,6 +54,7 @@ final class PasswordPolicyServiceProvider extends AbstractPackageServiceProvider
             ->hasMigrations([
                 '2026_05_10_190863_01_add_password_policy_columns_to_users_table',
                 '2026_05_10_190863_02_create_password_policy_password_histories_table',
+                '2026_07_08_000001_add_password_policy_notification_timestamps_to_users_table',
             ]);
     }
 
