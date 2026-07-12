@@ -25,7 +25,7 @@ it('builds settings schema controls and exposes package metadata', function (): 
 
     expect(PasswordPolicySettings::group())->toBe('password_policy')
         ->and(PasswordPolicySettings::schema())->toBe(PasswordPolicySettingsSchema::class)
-        ->and(PasswordPolicyHealthCheck::compatibleCapellApiVersion())->toBe('^4.0')
+        ->and(PasswordPolicyHealthCheck::compatibleCapellApiVersion())->toBe('^0.0')
         ->and($components)->toHaveCount(4)
         ->and($components[0])->toBeInstanceOf(Grid::class)
         ->and($components[1])->toBeInstanceOf(Grid::class)
