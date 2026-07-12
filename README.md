@@ -2,7 +2,7 @@
 
 <!-- prettier-ignore-start -->
 
-## What This Extension Adds
+## What This Plugin Adds
 
 Password Policy is an **Available**, **Schema-owning** Capell package in the **Capell Operations** product group. It ships as `capell-app/password-policy` and extends these surfaces: admin, console.
 
@@ -29,6 +29,10 @@ Status details:
 
 Screenshot contract: `docs/screenshots.json`.
 
+![Password Policy settings page](docs/screenshots/password-policy-settings.png)
+
+![Forced password change form](docs/screenshots/forced-password-change.png)
+
 - Password Policy settings page (admin, required).
 - Forced password change form (admin, required).
 - User table password policy columns and filters (admin, required).
@@ -37,7 +41,7 @@ Screenshot contract: `docs/screenshots.json`.
 
 - Service providers: `Capell\PasswordPolicy\Providers\PasswordPolicyServiceProvider`.
 - Config files: `packages/password-policy/config/capell-password-policy.php`.
-- Migrations: `packages/password-policy/database/migrations/2026_05_10_190863_01_add_password_policy_columns_to_users_table.php`, `packages/password-policy/database/migrations/2026_05_10_190863_02_create_password_policy_password_histories_table.php`.
+- Migrations: `packages/password-policy/database/migrations/2026_05_10_190863_01_add_password_policy_columns_to_users_table.php`, `packages/password-policy/database/migrations/2026_05_10_190863_02_create_password_policy_password_histories_table.php`, `packages/password-policy/database/migrations/2026_07_08_000001_add_password_policy_notification_timestamps_to_users_table.php`.
 - Settings migrations: `packages/password-policy/database/settings/2026_05_10_190864_01_create_password_policy_settings.php`, `packages/password-policy/database/settings/2026_06_04_000001_01_add_password_complexity_settings.php`, `packages/password-policy/database/settings/2026_06_16_000001_01_add_password_expiry_warning_settings.php`.
 - Settings classes: `PasswordPolicySettings`.
 - Filament classes: `PasswordPolicyPanelExtender`, `PasswordPolicyUserFormExtender`, `PasswordPolicyUserTableExtender`, `ForcedPasswordChangePage`, `PasswordPolicySettingsPage`, `PasswordPolicySettingsSchema`.
@@ -53,7 +57,7 @@ Screenshot contract: `docs/screenshots.json`.
 ## Data Model
 
 - Required tables: `password_policy_password_histories`.
-- Migration files: `2026_05_10_190863_01_add_password_policy_columns_to_users_table.php`, `2026_05_10_190863_02_create_password_policy_password_histories_table.php`.
+- Migration files: `2026_05_10_190863_01_add_password_policy_columns_to_users_table.php`, `2026_05_10_190863_02_create_password_policy_password_histories_table.php`, `2026_07_08_000001_add_password_policy_notification_timestamps_to_users_table.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
 - Deletion/retention behaviour: Docs gap unless the package has an explicit pruning command, retention setting, or tested cascade path.
 
