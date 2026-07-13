@@ -13,6 +13,7 @@ use Capell\PasswordPolicy\Health\PasswordPolicyHealthCheck;
 use Capell\PasswordPolicy\Notifications\PasswordExpiryWarningNotification;
 use Capell\PasswordPolicy\Settings\PasswordPolicySettings;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -238,10 +239,11 @@ it('records password expiry notification once per password change', function ():
         'password_expired_notified_at' => null,
     ]);
 
-    $firstStatus = EvaluatePasswordPolicyAction::run($user);
-    $firstNotifiedAt = CarbonImmutable::parse((string) $user->refresh()->getAttribute('password_expired_notified_at'));
-    $secondStatus = EvaluatePasswordPolicyAction::run($user);
-    $secondNotifiedAt = CarbonImmutable::parse((string) $user->refresh()->getAttribute('password_expired_notified_at'));
+    $action = new EvaluatePasswordPolicyAction;
+    $firstStatus = $action->handle($user);
+    $firstNotifiedAt = CarbonImmutable::parse(passwordPolicyStringAttribute($user, 'password_expired_notified_at'));
+    $secondStatus = $action->handle($user);
+    $secondNotifiedAt = CarbonImmutable::parse(passwordPolicyStringAttribute($user, 'password_expired_notified_at'));
 
     expect($firstStatus->passwordExpired)->toBeTrue()
         ->and($secondStatus->passwordExpired)->toBeTrue()
@@ -255,7 +257,7 @@ it('records password expiry notification once per password change', function ():
 
     EvaluatePasswordPolicyAction::run($user);
 
-    expect(CarbonImmutable::parse((string) $user->refresh()->getAttribute('password_expired_notified_at'))->getTimestamp())
+    expect(CarbonImmutable::parse(passwordPolicyStringAttribute($user, 'password_expired_notified_at'))->getTimestamp())
         ->toBeGreaterThan(now()->subDays(40)->getTimestamp());
 });
 
@@ -303,21 +305,21 @@ it('prunes password history per user while preserving the most recent hashes', f
     $firstUser = UserFactory::new()->create();
     $secondUser = UserFactory::new()->create();
 
-    passwordPolicyInsertHistoryRows((int) $firstUser->getKey(), [
+    passwordPolicyInsertHistoryRows(passwordPolicyIntegerKey($firstUser), [
         'first-oldest' => '2026-01-01 00:00:00',
         'first-old' => '2026-01-02 00:00:00',
         'first-recent' => '2026-01-03 00:00:00',
         'first-newest' => '2026-01-04 00:00:00',
     ]);
-    passwordPolicyInsertHistoryRows((int) $secondUser->getKey(), [
+    passwordPolicyInsertHistoryRows(passwordPolicyIntegerKey($secondUser), [
         'second-oldest' => '2026-01-01 00:00:00',
         'second-newest' => '2026-01-02 00:00:00',
     ]);
 
-    expect(PrunePasswordHistoryAction::run(keepCount: 2, userId: (int) $firstUser->getKey(), dryRun: true))->toBe(2)
+    expect(PrunePasswordHistoryAction::run(keepCount: 2, userId: passwordPolicyIntegerKey($firstUser), dryRun: true))->toBe(2)
         ->and(DB::table('password_policy_password_histories')->count())->toBe(6);
 
-    expect(PrunePasswordHistoryAction::run(keepCount: 2, userId: (int) $firstUser->getKey()))->toBe(2);
+    expect(PrunePasswordHistoryAction::run(keepCount: 2, userId: passwordPolicyIntegerKey($firstUser)))->toBe(2);
 
     $firstUserHashes = DB::table('password_policy_password_histories')
         ->where('user_id', $firstUser->getKey())
@@ -336,7 +338,7 @@ it('prunes password history per user while preserving the most recent hashes', f
 
 it('validates prune password history command options and supports dry runs', function (): void {
     $user = UserFactory::new()->create();
-    passwordPolicyInsertHistoryRows((int) $user->getKey(), [
+    passwordPolicyInsertHistoryRows(passwordPolicyIntegerKey($user), [
         'oldest' => '2026-01-01 00:00:00',
         'newest' => '2026-01-02 00:00:00',
     ]);
@@ -346,7 +348,7 @@ it('validates prune password history command options and supports dry runs', fun
 
     test()->artisan('capell:password-policy:prune-history', [
         '--keep' => '1',
-        '--user-id' => (string) $user->getKey(),
+        '--user-id' => (string) passwordPolicyIntegerKey($user),
         '--dry-run' => true,
     ])->assertSuccessful();
 
@@ -366,4 +368,26 @@ function passwordPolicyInsertHistoryRows(int $userId, array $passwordsByCreatedA
             'updated_at' => $createdAt,
         ]);
     }
+}
+
+function passwordPolicyIntegerKey(Model $model): int
+{
+    $key = $model->getKey();
+
+    if (! is_int($key)) {
+        throw new LogicException('Expected an integer model key.');
+    }
+
+    return $key;
+}
+
+function passwordPolicyStringAttribute(Model $model, string $attribute): string
+{
+    $value = $model->refresh()->getAttribute($attribute);
+
+    if (! is_string($value)) {
+        throw new LogicException("Expected [{$attribute}] to be a string.");
+    }
+
+    return $value;
 }
