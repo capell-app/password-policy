@@ -4,7 +4,7 @@
 
 ## What This Plugin Adds
 
-Password Policy is an **Available**, **Schema-owning** Capell package in the **Capell Operations** product group. It ships as `capell-app/password-policy` and extends these surfaces: admin, console.
+Password Policy is an **Available**, **Schema-owning** Capell package in the **Capell Security & Compliance** product group. It ships as `capell-app/password-policy` and extends these surfaces: admin, console.
 
 Enforce admin password expiry, forced resets, reuse history, and breach (HIBP) checks across your Capell panels - configured from one settings screen, no code.
 
@@ -14,7 +14,7 @@ Status details:
 
 - Status: Available
 - Tier: premium
-- Bundle: operations
+- Bundle: security-compliance
 - Composer package: `capell-app/password-policy`
 - Namespace: `Capell\PasswordPolicy`
 - Theme key: not applicable
