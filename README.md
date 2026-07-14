@@ -6,9 +6,11 @@
 
 Password Policy is an **Available**, **Schema-owning** Capell package in the **Capell Security & Compliance** product group. It ships as `capell-app/password-policy` and extends these surfaces: admin, console.
 
-Enforce admin password expiry, forced resets, reuse history, and breach (HIBP) checks across your Capell panels - configured from one settings screen, no code.
+Password Policy adds configurable password strength, expiry, forced-change, reuse-history, and compromised-password checks for Capell accounts.
 
-After install, admins get package-owned management or reporting surfaces inside Capell.
+Admins configure the policy and can require a user to change their password. Users who fall outside the active policy are directed through the forced-change screen.
+
+Evidence: [`src/Actions/EvaluatePasswordPolicyAction.php`](src/Actions/EvaluatePasswordPolicyAction.php), [`src/Actions/ValidatePasswordChangeAction.php`](src/Actions/ValidatePasswordChangeAction.php), [`src/Actions/RecordPasswordHistoryAction.php`](src/Actions/RecordPasswordHistoryAction.php), [`tests/Unit/PasswordPolicyActionTest.php`](tests/Unit/PasswordPolicyActionTest.php), [`src/Filament/Pages/PasswordPolicySettingsPage.php`](src/Filament/Pages/PasswordPolicySettingsPage.php), [`src/Filament/Pages/ForcedPasswordChangePage.php`](src/Filament/Pages/ForcedPasswordChangePage.php), [`src/Actions/MarkUserForPasswordChangeAction.php`](src/Actions/MarkUserForPasswordChangeAction.php), [`tests/Feature/PasswordPolicyAdminTest.php`](tests/Feature/PasswordPolicyAdminTest.php).
 
 Status details:
 
@@ -21,9 +23,11 @@ Status details:
 
 ## Why It Matters
 
-**For developers:** The package gives developers package-owned service providers, Actions, Data objects, Filament classes, and Blade views instead of pushing this behaviour into core or application code.
+**For developers:** Policy evaluation and password updates live in typed Actions, while middleware enforces the result consistently across admin requests.
 
-**For teams:** Enforce admin password expiry, forced resets, reuse history, and breach (HIBP) checks across your Capell panels - configured from one settings screen, no code.
+**For teams:** Operators can apply one account-password standard and identify users who need to update their credentials.
+
+Evidence: [`src/Actions/EvaluatePasswordPolicyAction.php`](src/Actions/EvaluatePasswordPolicyAction.php), [`src/Actions/UpdatePasswordAction.php`](src/Actions/UpdatePasswordAction.php), [`tests/Feature/EnsurePasswordPolicyComplianceMiddlewareTest.php`](tests/Feature/EnsurePasswordPolicyComplianceMiddlewareTest.php), [`docs/overview.admin.md`](docs/overview.admin.md), [`src/Actions/BuildPasswordSecurityPostureReportAction.php`](src/Actions/BuildPasswordSecurityPostureReportAction.php), [`src/Actions/SendPasswordExpiryWarningNotificationsAction.php`](src/Actions/SendPasswordExpiryWarningNotificationsAction.php).
 
 ## Screens And Workflow
 
@@ -57,27 +61,30 @@ Screenshot contract: `docs/screenshots.json`.
 ## Data Model
 
 - Required tables: `password_policy_password_histories`.
+- Core record references in migrations: `users via user_id`.
 - Migration files: `2026_05_10_190863_01_add_password_policy_columns_to_users_table.php`, `2026_05_10_190863_02_create_password_policy_password_histories_table.php`, `2026_07_08_000001_add_password_policy_notification_timestamps_to_users_table.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
-- Deletion/retention behaviour: Docs gap unless the package has an explicit pruning command, retention setting, or tested cascade path.
+- Deletion/retention behaviour: migrations declare cascade-on-delete relationships; no timed pruning or retention schedule is declared in `capell.json`.
 
 ## Install Impact
 
-- Admin navigation: adds package-owned Filament classes when registered.
+- Required packages: `capell-app/admin`, `capell-app/core`.
+- Admin navigation: declares `admin-page: PasswordPolicyAdminPagesContribution`; each Filament page or resource controls its own navigation visibility.
+- Admin/editor extensions: `admin-action-extender: PasswordPolicyAdminExtendersContribution`.
 - Permissions: none declared in `capell.json`.
-- Public routes: none detected in package route files.
+- Public routes: none declared.
 - Database changes: package migrations are declared.
+- Config: `config/capell-password-policy.php`.
 - Settings: `Capell\PasswordPolicy\Settings\PasswordPolicySettings`.
-- Queues or schedules: none detected in standard package paths.
+- Queues or schedules: none declared.
 - Cache tags: none declared.
 - Commands: `capell:password-policy:doctor`, `capell:password-policy:expire-stale`, `capell:password-policy:prune-history`, `capell:password-policy:require-change`, `capell:password-policy:send-expiry-warnings`.
 
 ## Common Pitfalls
 
+- Keep required Capell packages on compatible v4 releases: `capell-app/admin`, `capell-app/core`.
 - Run migrations before opening package resources or public routes.
-- Configure package settings before testing production-like workflows.
-- Run package commands from the host app; in this repository use `vendor/bin/pest` for package tests.
-- Keep `composer.json`, `composer.local.json`, `capell.json`, docs, screenshots, and tests aligned when the package surface changes.
+- Review package configuration before production-like verification: `config/capell-password-policy.php`, `Capell\PasswordPolicy\Settings\PasswordPolicySettings`.
 
 ## Troubleshooting
 
@@ -85,18 +92,20 @@ Screenshot contract: `docs/screenshots.json`.
 | --- | --- | --- | --- |
 | Package surface is missing after install | Provider or manifest is not loaded | Confirm `capell.json`, package `composer.json`, and provider registration | Reinstall the package, refresh Composer autoload, and clear host caches |
 | Admin screen or command fails on missing table | Package migrations have not run | Check the tables listed in `Data Model` | Run host migrations and rerun the focused package test |
-| Background work does not run | Queue worker or scheduled command is not active | Check package jobs, commands, and host scheduler configuration | Start the queue or scheduler, then run the focused command or package test |
 
 ## Quick Start
 
 1. Install the package: `composer require capell-app/password-policy`.
 2. Run the required setup: `php artisan migrate`.
-3. Open the related Capell admin surface and verify Password Policy appears.
+3. Open the Password Policy settings page and confirm the admin workflow loads.
 
 ## Next Steps
 
 - [Package docs](docs/README.md)
 - [Overview](docs/overview.md)
+- [Admin guide](docs/admin-guide.md)
+- Configuration files: [`config/capell-password-policy.php`](config/capell-password-policy.php).
+- [Troubleshooting](#troubleshooting)
 - [Screenshot contract](docs/screenshots.json)
 - [Marketplace assets](docs/assets/marketplace/)
 - [Capell content language plan](../../docs/CONTENT_LANGUAGE_PLAN.md)
