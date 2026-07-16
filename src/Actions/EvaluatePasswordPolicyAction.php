@@ -12,10 +12,12 @@ use Capell\PasswordPolicy\Support\PasswordPolicySettingsResolver;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
+use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 class EvaluatePasswordPolicyAction
 {
+    use AsFake;
     use AsObject;
 
     public function handle(Model $user): PasswordPolicyStatusData

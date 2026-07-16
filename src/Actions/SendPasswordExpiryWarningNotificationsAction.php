@@ -12,6 +12,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
+use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 use RuntimeException;
 
@@ -20,6 +21,7 @@ use RuntimeException;
  */
 final class SendPasswordExpiryWarningNotificationsAction
 {
+    use AsFake;
     use AsObject;
 
     public function handle(?CarbonImmutable $now = null, ?int $days = null, int $chunkSize = 100): int

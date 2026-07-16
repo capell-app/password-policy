@@ -24,7 +24,7 @@ Go to **Password Policy** in the admin settings.
 
 - Set how strong passwords must be with **Minimum password length**.
 - Turn on **Block compromised passwords** to reject ones found in known breaches.
-- Tell your team before tightening rules, so the change doesn't surprise them.
+- New rules apply when someone sets or changes a password. To make existing users update theirs, enable forced changes and flag the relevant users.
 
 ---
 

@@ -51,7 +51,7 @@ class ForcedPasswordChangePage extends Page implements HasForms
             return false;
         }
 
-        $status = resolve(EvaluatePasswordPolicyAction::class)->handle($user);
+        $status = EvaluatePasswordPolicyAction::run($user);
         abort_unless($status instanceof PasswordPolicyStatusData, 403);
         $mustChangePassword = $status->mustChangePassword;
         $passwordExpired = $status->passwordExpired;

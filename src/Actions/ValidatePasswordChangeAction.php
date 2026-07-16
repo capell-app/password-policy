@@ -10,10 +10,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 class ValidatePasswordChangeAction
 {
+    use AsFake;
     use AsObject;
 
     public function handle(?Model $user, PasswordChangeData $input, bool $checkCompromisedPasswords): void

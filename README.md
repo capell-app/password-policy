@@ -8,7 +8,7 @@ Password Policy is an **Available**, **Schema-owning** Capell package in the **C
 
 Password Policy adds configurable password strength, expiry, forced-change, reuse-history, and compromised-password checks for Capell accounts.
 
-Admins configure the policy and can require a user to change their password. Users who fall outside the active policy are directed through the forced-change screen.
+Admins configure the policy and can require a user to change their password. Users are directed through the forced-change screen when they are flagged for a change or their password has expired.
 
 Evidence: [`src/Actions/EvaluatePasswordPolicyAction.php`](src/Actions/EvaluatePasswordPolicyAction.php), [`src/Actions/ValidatePasswordChangeAction.php`](src/Actions/ValidatePasswordChangeAction.php), [`src/Actions/RecordPasswordHistoryAction.php`](src/Actions/RecordPasswordHistoryAction.php), [`tests/Unit/PasswordPolicyActionTest.php`](tests/Unit/PasswordPolicyActionTest.php), [`src/Filament/Pages/PasswordPolicySettingsPage.php`](src/Filament/Pages/PasswordPolicySettingsPage.php), [`src/Filament/Pages/ForcedPasswordChangePage.php`](src/Filament/Pages/ForcedPasswordChangePage.php), [`src/Actions/MarkUserForPasswordChangeAction.php`](src/Actions/MarkUserForPasswordChangeAction.php), [`tests/Feature/PasswordPolicyAdminTest.php`](tests/Feature/PasswordPolicyAdminTest.php).
 

@@ -9,7 +9,7 @@
         ]
     },
     "surfaceOutcome": {
-        "text": "Admins configure the policy and can require a user to change their password. Users who fall outside the active policy are directed through the forced-change screen.",
+        "text": "Admins configure the policy and can require a user to change their password. Users are directed through the forced-change screen when they are flagged for a change or their password has expired.",
         "evidence": [
             "src/Filament/Pages/PasswordPolicySettingsPage.php",
             "src/Filament/Pages/ForcedPasswordChangePage.php",

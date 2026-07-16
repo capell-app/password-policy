@@ -8,6 +8,7 @@ use Capell\Core\Support\Database\RuntimeSchemaState;
 use Capell\PasswordPolicy\Support\PasswordPolicySettingsResolver;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
@@ -15,6 +16,7 @@ use Lorisleiva\Actions\Concerns\AsObject;
  */
 final class PrunePasswordHistoryAction
 {
+    use AsFake;
     use AsObject;
 
     public function handle(?int $keepCount = null, ?int $userId = null, bool $dryRun = false): int

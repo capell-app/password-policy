@@ -9,10 +9,12 @@ use Capell\PasswordPolicy\Support\PasswordPolicySettingsResolver;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 class RecordPasswordHistoryAction
 {
+    use AsFake;
     use AsObject;
 
     public function handle(Model $user, string $passwordHash): void

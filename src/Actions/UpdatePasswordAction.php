@@ -12,10 +12,12 @@ use Capell\PasswordPolicy\Support\PasswordPolicySettingsResolver;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 class UpdatePasswordAction
 {
+    use AsFake;
     use AsObject;
 
     public function handle(Model $user, PasswordChangeData $input): void

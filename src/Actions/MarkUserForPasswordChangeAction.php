@@ -8,10 +8,12 @@ use Capell\Core\Support\Database\RuntimeSchemaState;
 use Capell\PasswordPolicy\Enums\PasswordPolicyLifecycleEvent;
 use Capell\PasswordPolicy\Events\UserMarkedForPasswordChange;
 use Illuminate\Database\Eloquent\Model;
+use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 class MarkUserForPasswordChangeAction
 {
+    use AsFake;
     use AsObject;
 
     public function handle(Model $user): void

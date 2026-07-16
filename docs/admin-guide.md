@@ -31,11 +31,12 @@ This guide is for owners and operators who set the password rules for admin acco
 
 ### How to require a user to change their password
 
-1. Go to the users list in the admin.
-2. Find the user. The added columns show their password state, including **Must change password**, **Password changed**, and **Password expired**.
-3. Use the filters to narrow the list, for example to people who **Must change password**, whose **Password expired**, or who have a **Password never changed**.
-4. Use the **Require password change** action on that user. To do several at once, select them and use the **Require password change** bulk action.
-5. The next time each flagged user signs in, they are sent to the password-change screen before they can continue.
+1. Go to **System > Password Policy** and turn on **Require flagged users to change password on next login**. Save the setting.
+2. Go to the users list in the admin.
+3. Find the user. The added columns show their password state, including **Must change password**, **Password changed**, and **Password expired**.
+4. Use the filters to narrow the list, for example to people who **Must change password**, whose **Password expired**, or who have a **Password never changed**.
+5. Use the **Require password change** action on that user. To do several at once, select them and use the **Require password change** bulk action.
+6. The next time each flagged user signs in, they are sent to the password-change screen before they can continue.
 
 ![An administrator reviews password status columns, filters users by policy state, and triggers require-password-change actions.](screenshots/user-password-policy-columns.png)
 
@@ -77,6 +78,5 @@ This guide is for owners and operators who set the password rules for admin acco
 | A new password is rejected                             | It fails one of your rules                                      | Read the message; meet the length and strength rules, then try again      |
 | A password is rejected as compromised                  | It has appeared in a known data leak                            | Choose a different password that is not in any breach                     |
 | A password is rejected as recently used                | **Prevent password reuse** is on and this one is in the history | Choose a password not used recently                                       |
-| A user is stuck on the **Change your password** screen | They are flagged to change their password                       | They must set a compliant new password to continue                        |
-| Someone is locked out after a rule change              | Their existing password no longer meets the rules               | Help them set a new compliant password on the change screen               |
-| You are about to tighten the rules                     | Existing passwords may suddenly fail                            | Tell your team first so the change does not surprise them at next sign-in |
+| A user is stuck on the **Change your password** screen | They are flagged to change their password or their password expired | They must set a compliant new password to continue                     |
+| You have tightened the rules                           | The new rules apply when someone sets or changes a password     | Tell your team before requiring password changes, so they know what to expect |
