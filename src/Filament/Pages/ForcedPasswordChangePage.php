@@ -8,7 +8,6 @@ use BackedEnum;
 use Capell\PasswordPolicy\Actions\EvaluatePasswordPolicyAction;
 use Capell\PasswordPolicy\Actions\UpdatePasswordAction;
 use Capell\PasswordPolicy\Data\PasswordChangeData;
-use Capell\PasswordPolicy\Data\PasswordPolicyStatusData;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
@@ -52,7 +51,6 @@ class ForcedPasswordChangePage extends Page implements HasForms
         }
 
         $status = EvaluatePasswordPolicyAction::run($user);
-        abort_unless($status instanceof PasswordPolicyStatusData, 403);
         $mustChangePassword = $status->mustChangePassword;
         $passwordExpired = $status->passwordExpired;
 

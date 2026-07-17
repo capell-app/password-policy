@@ -73,10 +73,10 @@ This guide is for owners and operators who set the password rules for admin acco
 
 ## Troubleshooting
 
-| What you see                                           | What it means                                                   | What to do                                                                |
-| ------------------------------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| A new password is rejected                             | It fails one of your rules                                      | Read the message; meet the length and strength rules, then try again      |
-| A password is rejected as compromised                  | It has appeared in a known data leak                            | Choose a different password that is not in any breach                     |
-| A password is rejected as recently used                | **Prevent password reuse** is on and this one is in the history | Choose a password not used recently                                       |
-| A user is stuck on the **Change your password** screen | They are flagged to change their password or their password expired | They must set a compliant new password to continue                     |
-| You have tightened the rules                           | The new rules apply when someone sets or changes a password     | Tell your team before requiring password changes, so they know what to expect |
+| What you see                                           | What it means                                                       | What to do                                                                    |
+| ------------------------------------------------------ | ------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| A new password is rejected                             | It fails one of your rules                                          | Read the message; meet the length and strength rules, then try again          |
+| A password is rejected as compromised                  | It has appeared in a known data leak                                | Choose a different password that is not in any breach                         |
+| A password is rejected as recently used                | **Prevent password reuse** is on and this one is in the history     | Choose a password not used recently                                           |
+| A user is stuck on the **Change your password** screen | They are flagged to change their password or their password expired | They must set a compliant new password to continue                            |
+| You have tightened the rules                           | The new rules apply when someone sets or changes a password         | Tell your team before requiring password changes, so they know what to expect |

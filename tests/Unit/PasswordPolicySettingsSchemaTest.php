@@ -100,15 +100,17 @@ it('validates current password when required', function (): void {
         'password' => Hash::make('old-password'),
     ]);
 
-    expect(fn (): mixed => ValidatePasswordChangeAction::run(
-        $user,
-        new PasswordChangeData(
-            password: 'new-password',
-            passwordConfirmation: 'new-password',
-            currentPassword: 'wrong-password',
-        ),
-        false,
-    ))->toThrow(ValidationException::class);
+    expect(function () use ($user): void {
+        ValidatePasswordChangeAction::run(
+            $user,
+            new PasswordChangeData(
+                password: 'new-password',
+                passwordConfirmation: 'new-password',
+                currentPassword: 'wrong-password',
+            ),
+            false,
+        );
+    })->toThrow(ValidationException::class);
 });
 
 it('enforces configured password complexity rules', function (): void {
@@ -119,15 +121,17 @@ it('enforces configured password complexity rules', function (): void {
     $settings->require_symbols = true;
     $settings->save();
 
-    expect(fn (): mixed => ValidatePasswordChangeAction::run(
-        null,
-        new PasswordChangeData(
-            password: 'longpassword',
-            passwordConfirmation: 'longpassword',
-            requireCurrentPassword: false,
-        ),
-        false,
-    ))->toThrow(ValidationException::class);
+    expect(function (): void {
+        ValidatePasswordChangeAction::run(
+            null,
+            new PasswordChangeData(
+                password: 'longpassword',
+                passwordConfirmation: 'longpassword',
+                requireCurrentPassword: false,
+            ),
+            false,
+        );
+    })->toThrow(ValidationException::class);
 
     ValidatePasswordChangeAction::run(
         null,
@@ -154,15 +158,17 @@ it('checks compromised passwords through a faked hibp range request', function (
         'https://api.pwnedpasswords.com/range/' . $hashPrefix => Http::response($hashSuffix . ':12'),
     ]);
 
-    expect(fn (): mixed => ValidatePasswordChangeAction::run(
-        null,
-        new PasswordChangeData(
-            password: $password,
-            passwordConfirmation: $password,
-            requireCurrentPassword: false,
-        ),
-        true,
-    ))->toThrow(ValidationException::class);
+    expect(function () use ($password): void {
+        ValidatePasswordChangeAction::run(
+            null,
+            new PasswordChangeData(
+                password: $password,
+                passwordConfirmation: $password,
+                requireCurrentPassword: false,
+            ),
+            true,
+        );
+    })->toThrow(ValidationException::class);
 
     Http::assertSentCount(1);
 });

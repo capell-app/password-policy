@@ -127,14 +127,16 @@ it('blocks recently used passwords when password history is enabled', function (
 
     $user->refresh();
 
-    expect(fn (): mixed => UpdatePasswordAction::run(
-        $user,
-        new PasswordChangeData(
-            password: 'old-password',
-            passwordConfirmation: 'old-password',
-            currentPassword: 'new-password',
-        ),
-    ))->toThrow(ValidationException::class);
+    expect(function () use ($user): void {
+        UpdatePasswordAction::run(
+            $user,
+            new PasswordChangeData(
+                password: 'old-password',
+                passwordConfirmation: 'old-password',
+                currentPassword: 'new-password',
+            ),
+        );
+    })->toThrow(ValidationException::class);
 });
 
 it('reports password security posture and panel-aware forced change urls', function (): void {
