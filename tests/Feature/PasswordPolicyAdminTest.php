@@ -155,7 +155,7 @@ it('registers the current password policy admin bridge surface', function (): vo
     resetPasswordPolicyAdminBridgeState();
 
     (new PasswordPolicyAdminBridge)->register(
-        new AdminBridgeRegistrar,
+        resolve(AdminBridgeRegistrar::class),
         AdminBridgeContextData::forPackage(PasswordPolicyServiceProvider::$packageName),
     );
 

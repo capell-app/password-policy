@@ -59,6 +59,8 @@ final class PasswordPolicyServiceProvider extends AbstractPackageServiceProvider
 
     public function registeringPackage(): void
     {
+        parent::registeringPackage();
+
         if (config('capell-password-policy.enabled', true) !== true) {
             return;
         }
