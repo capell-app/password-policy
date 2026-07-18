@@ -34,7 +34,7 @@ final class PasswordPolicyAdminBridge implements AdminBridge
             settingsGroup: 'password_policy',
             icon: Heroicon::OutlinedKey,
         ));
-        $registrar->userFormExtender(PasswordPolicyUserFormExtender::class);
-        $registrar->userTableExtender(PasswordPolicyUserTableExtender::class);
+        $registrar->userResourceBridge(PasswordPolicyUserFormExtender::class);
+        $registrar->userResourceBridge(PasswordPolicyUserTableExtender::class);
     }
 }

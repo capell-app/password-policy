@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Capell\PasswordPolicy\Providers;
 
+use Capell\Admin\Contracts\Bridges\UserResourceBridge;
 use Capell\Admin\Contracts\Extenders\AdminPanelExtender;
-use Capell\Admin\Contracts\Extenders\UserFormExtender;
-use Capell\Admin\Contracts\Extenders\UserTableExtender;
 use Capell\Admin\Data\AdminSurfaceContributionData;
 use Capell\Admin\Data\Extensions\ExtensionManagementSurfaceData;
 use Capell\Admin\Facades\CapellAdmin;
@@ -103,13 +102,13 @@ final class PasswordPolicyServiceProvider extends AbstractPackageServiceProvider
 
         $this->app->tag(PasswordPolicyPanelExtender::class, AdminPanelExtender::TAG);
 
-        if (interface_exists(UserFormExtender::class)) {
+        if (interface_exists(UserResourceBridge::class)) {
             $this->app->scoped(PasswordPolicyUserFormExtender::class);
-            $this->app->tag(PasswordPolicyUserFormExtender::class, UserFormExtender::TAG);
-        }
-
-        if (interface_exists(UserTableExtender::class)) {
-            $this->app->tag(PasswordPolicyUserTableExtender::class, UserTableExtender::TAG);
+            $this->app->scoped(PasswordPolicyUserTableExtender::class);
+            $this->app->tag([
+                PasswordPolicyUserFormExtender::class,
+                PasswordPolicyUserTableExtender::class,
+            ], UserResourceBridge::TAG);
         }
 
         return $this;

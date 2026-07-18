@@ -2,9 +2,8 @@
 
 declare(strict_types=1);
 
+use Capell\Admin\Contracts\Bridges\UserResourceBridge;
 use Capell\Admin\Contracts\Extenders\AdminPanelExtender;
-use Capell\Admin\Contracts\Extenders\UserFormExtender;
-use Capell\Admin\Contracts\Extenders\UserTableExtender;
 use Capell\Admin\Data\Bridges\AdminBridgeContextData;
 use Capell\Admin\Facades\CapellAdmin;
 use Capell\Admin\Filament\Pages\SettingsPage;
@@ -167,10 +166,10 @@ it('registers the current password policy admin bridge surface', function (): vo
         ->toBe('password_policy')
         ->and(CapellAdmin::getAdminSurfaceRegistry()->pages())->toContain(ForcedPasswordChangePage::class)
         ->and(CapellAdmin::getAdminSurfaceRegistry()->panelExtenders())->toContain(PasswordPolicyPanelExtender::class)
-        ->and(collect(app()->tagged(UserFormExtender::TAG))->contains(
+        ->and(collect(app()->tagged(UserResourceBridge::TAG))->contains(
             fn (object $extender): bool => $extender instanceof PasswordPolicyUserFormExtender,
         ))->toBeTrue()
-        ->and(collect(app()->tagged(UserTableExtender::TAG))->contains(
+        ->and(collect(app()->tagged(UserResourceBridge::TAG))->contains(
             fn (object $extender): bool => $extender instanceof PasswordPolicyUserTableExtender,
         ))->toBeTrue();
 });
@@ -210,17 +209,15 @@ it('keeps the legacy admin fallback when the bridge host is unavailable', functi
 
         $adminPanelExtenders = collect(app()->tagged(AdminPanelExtender::TAG))
             ->map(fn (object $extender): string => $extender::class);
-        $userFormExtenders = collect(app()->tagged(UserFormExtender::TAG))
-            ->map(fn (object $extender): string => $extender::class);
-        $userTableExtenders = collect(app()->tagged(UserTableExtender::TAG))
-            ->map(fn (object $extender): string => $extender::class);
+        $userResourceBridges = collect(app()->tagged(UserResourceBridge::TAG))
+            ->map(fn (object $bridge): string => $bridge::class);
 
         expect($host->extensionPages[PasswordPolicyServiceProvider::$packageName] ?? [])
             ->toBe([])
             ->and(collect($host->surfaceContributions)->pluck('class'))->toContain(ForcedPasswordChangePage::class)
             ->and($adminPanelExtenders)->toContain(PasswordPolicyPanelExtender::class)
-            ->and($userFormExtenders)->toContain(PasswordPolicyUserFormExtender::class)
-            ->and($userTableExtenders)->toContain(PasswordPolicyUserTableExtender::class);
+            ->and($userResourceBridges)->toContain(PasswordPolicyUserFormExtender::class)
+            ->and($userResourceBridges)->toContain(PasswordPolicyUserTableExtender::class);
     } finally {
         app()->forgetInstance(CapellAdminManager::class);
         CapellAdmin::clearResolvedInstance(CapellAdminManager::class);
@@ -275,8 +272,8 @@ it('redirects flagged admin users to the forced password change page', function 
 });
 
 it('uses the package policy when admin users are created with passwords', function (): void {
-    if (! interface_exists(UserFormExtender::class)) {
-        test()->markTestSkipped('Capell Admin user form extension points are not available in this checkout.');
+    if (! interface_exists(UserResourceBridge::class)) {
+        test()->markTestSkipped('Capell Admin user resource bridge is not available in this checkout.');
     }
 
     Livewire::test(CreateUser::class)
@@ -301,8 +298,8 @@ it('uses the package policy when admin users are created with passwords', functi
 });
 
 it('uses the package history policy when admin users are edited with passwords', function (): void {
-    if (! interface_exists(UserFormExtender::class)) {
-        test()->markTestSkipped('Capell Admin user form extension points are not available in this checkout.');
+    if (! interface_exists(UserResourceBridge::class)) {
+        test()->markTestSkipped('Capell Admin user resource bridge is not available in this checkout.');
     }
 
     $settings = PasswordPolicySettings::instance();

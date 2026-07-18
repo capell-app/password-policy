@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\PasswordPolicy\Filament\Extenders;
 
-use Capell\Admin\Contracts\Extenders\UserFormExtender;
+use Capell\Admin\Support\Bridges\AbstractUserResourceBridge;
 use Capell\Core\Support\Database\RuntimeSchemaState;
 use Capell\PasswordPolicy\Actions\NotifyPasswordPolicyLifecycleEventAction;
 use Capell\PasswordPolicy\Actions\RecordPasswordHistoryAction;
@@ -15,7 +15,7 @@ use Capell\PasswordPolicy\Events\PasswordChanged;
 use Capell\PasswordPolicy\Support\PasswordPolicySettingsResolver;
 use Illuminate\Database\Eloquent\Model;
 
-class PasswordPolicyUserFormExtender implements UserFormExtender
+class PasswordPolicyUserFormExtender extends AbstractUserResourceBridge
 {
     /**
      * @var array<string, string>

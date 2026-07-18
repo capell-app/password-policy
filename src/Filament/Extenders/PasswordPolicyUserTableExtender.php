@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Capell\PasswordPolicy\Filament\Extenders;
 
-use Capell\Admin\Contracts\Extenders\UserTableExtender;
 use Capell\Admin\Filament\Resources\Users\UserResource;
+use Capell\Admin\Support\Bridges\AbstractUserResourceBridge;
 use Capell\Core\Support\Database\RuntimeSchemaState;
 use Capell\PasswordPolicy\Actions\MarkUserForPasswordChangeAction;
 use Capell\PasswordPolicy\Support\PasswordPolicySettingsResolver;
@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 
-class PasswordPolicyUserTableExtender implements UserTableExtender
+class PasswordPolicyUserTableExtender extends AbstractUserResourceBridge
 {
     public function columns(): array
     {
