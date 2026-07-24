@@ -10,6 +10,7 @@ use Closure;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsurePasswordPolicyCompliance
@@ -18,7 +19,9 @@ class EnsurePasswordPolicyCompliance
     {
         $user = $request->user();
 
-        if (! $user instanceof Model || $this->isAllowedRoute($request)) {
+        $changePasswordUrl = $this->changePasswordUrl();
+
+        if (! $user instanceof Model || $changePasswordUrl === null || $this->isAllowedRoute($request, $changePasswordUrl)) {
             return $next($request);
         }
 
@@ -26,15 +29,24 @@ class EnsurePasswordPolicyCompliance
             return $next($request);
         }
 
-        return redirect(ForcedPasswordChangePage::getUrl(panel: Filament::getCurrentPanel()?->getId()));
+        return redirect($changePasswordUrl);
     }
 
-    private function isAllowedRoute(Request $request): bool
+    private function changePasswordUrl(): ?string
     {
-        $changePasswordPath = parse_url(
-            ForcedPasswordChangePage::getUrl(panel: Filament::getCurrentPanel()?->getId()),
-            PHP_URL_PATH,
-        );
+        $panel = Filament::getCurrentPanel();
+        $routeName = ForcedPasswordChangePage::getRouteName(panel: $panel);
+
+        if (! Route::has($routeName)) {
+            return null;
+        }
+
+        return ForcedPasswordChangePage::getUrl(panel: $panel?->getId());
+    }
+
+    private function isAllowedRoute(Request $request, string $changePasswordUrl): bool
+    {
+        $changePasswordPath = parse_url($changePasswordUrl, PHP_URL_PATH);
 
         if (is_string($changePasswordPath) && $request->is(ltrim($changePasswordPath, '/'))) {
             return true;

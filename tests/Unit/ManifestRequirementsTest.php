@@ -11,8 +11,7 @@ use Capell\PasswordPolicy\Console\Commands\PrunePasswordHistoryCommand;
 use Capell\PasswordPolicy\Console\Commands\RequirePasswordChangeCommand;
 use Capell\PasswordPolicy\Console\Commands\SendExpiryWarningsCommand;
 use Capell\PasswordPolicy\Filament\Extenders\PasswordPolicyPanelExtender;
-use Capell\PasswordPolicy\Filament\Extenders\PasswordPolicyUserFormExtender;
-use Capell\PasswordPolicy\Filament\Extenders\PasswordPolicyUserTableExtender;
+use Capell\PasswordPolicy\Filament\Extenders\PasswordPolicyUserResourceBridge;
 use Capell\PasswordPolicy\Filament\Pages\ForcedPasswordChangePage;
 use Capell\PasswordPolicy\Filament\Pages\PasswordPolicySettingsPage;
 use Capell\PasswordPolicy\Filament\Settings\PasswordPolicySettingsSchema;
@@ -67,13 +66,11 @@ it('declares implemented password policy package contributions', function (): vo
         ->and(data_get($adminPages, 'extensionManagementSurface.settingsGroup'))->toBe('password_policy')
         ->and($adminExtenders['extenderClasses'])->toBe([
             PasswordPolicyPanelExtender::class,
-            PasswordPolicyUserFormExtender::class,
-            PasswordPolicyUserTableExtender::class,
+            PasswordPolicyUserResourceBridge::class,
         ])
         ->and($adminExtenders['tags'])->toBe([
             'capell.admin.panel_extenders',
-            'capell.admin.user-form-extender',
-            'capell.admin.user_table_extenders',
+            'capell.admin.user_resource_bridges',
         ])
         ->and($settings['settingsClass'])->toBe(PasswordPolicySettings::class)
         ->and($settings['settingsGroup'])->toBe('password_policy')

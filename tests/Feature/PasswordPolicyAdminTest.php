@@ -18,8 +18,7 @@ use Capell\Core\Support\Settings\SettingsSchemaRegistry;
 use Capell\PasswordPolicy\Actions\MarkUserForPasswordChangeAction;
 use Capell\PasswordPolicy\Bridges\PasswordPolicyAdminBridge;
 use Capell\PasswordPolicy\Filament\Extenders\PasswordPolicyPanelExtender;
-use Capell\PasswordPolicy\Filament\Extenders\PasswordPolicyUserFormExtender;
-use Capell\PasswordPolicy\Filament\Extenders\PasswordPolicyUserTableExtender;
+use Capell\PasswordPolicy\Filament\Extenders\PasswordPolicyUserResourceBridge;
 use Capell\PasswordPolicy\Filament\Pages\ForcedPasswordChangePage;
 use Capell\PasswordPolicy\Filament\Pages\PasswordPolicySettingsPage;
 use Capell\PasswordPolicy\Providers\PasswordPolicyServiceProvider;
@@ -162,16 +161,16 @@ it('registers the current password policy admin bridge surface', function (): vo
     $settingsSurfaces = resolve(ExtensionManagementSurfaceRegistry::class)
         ->surfacesForPackage(PasswordPolicyServiceProvider::$packageName);
 
+    $passwordPolicyBridges = collect(app()->tagged(UserResourceBridge::TAG))
+        ->filter(
+            static fn (object $bridge): bool => $bridge instanceof PasswordPolicyUserResourceBridge,
+        );
+
     expect($settingsSurfaces[0]->settingsGroup ?? null)
         ->toBe('password_policy')
         ->and(CapellAdmin::getAdminSurfaceRegistry()->pages())->toContain(ForcedPasswordChangePage::class)
         ->and(CapellAdmin::getAdminSurfaceRegistry()->panelExtenders())->toContain(PasswordPolicyPanelExtender::class)
-        ->and(collect(app()->tagged(UserResourceBridge::TAG))->contains(
-            fn (object $extender): bool => $extender instanceof PasswordPolicyUserFormExtender,
-        ))->toBeTrue()
-        ->and(collect(app()->tagged(UserResourceBridge::TAG))->contains(
-            fn (object $extender): bool => $extender instanceof PasswordPolicyUserTableExtender,
-        ))->toBeTrue();
+        ->and($passwordPolicyBridges)->toHaveCount(1);
 });
 
 it('opens password policy settings from the extensions page action modal', function (): void {
@@ -209,15 +208,16 @@ it('keeps the legacy admin fallback when the bridge host is unavailable', functi
 
         $adminPanelExtenders = collect(app()->tagged(AdminPanelExtender::TAG))
             ->map(fn (object $extender): string => $extender::class);
-        $userResourceBridges = collect(app()->tagged(UserResourceBridge::TAG))
-            ->map(fn (object $bridge): string => $bridge::class);
+        $passwordPolicyBridges = collect(app()->tagged(UserResourceBridge::TAG))
+            ->filter(
+                static fn (object $bridge): bool => $bridge instanceof PasswordPolicyUserResourceBridge,
+            );
 
         expect($host->extensionPages[PasswordPolicyServiceProvider::$packageName] ?? [])
             ->toBe([])
             ->and(collect($host->surfaceContributions)->pluck('class'))->toContain(ForcedPasswordChangePage::class)
             ->and($adminPanelExtenders)->toContain(PasswordPolicyPanelExtender::class)
-            ->and($userResourceBridges)->toContain(PasswordPolicyUserFormExtender::class)
-            ->and($userResourceBridges)->toContain(PasswordPolicyUserTableExtender::class);
+            ->and($passwordPolicyBridges)->toHaveCount(1);
     } finally {
         app()->forgetInstance(CapellAdminManager::class);
         CapellAdmin::clearResolvedInstance(CapellAdminManager::class);
@@ -355,7 +355,7 @@ it('adds password policy user table columns, filters, and require-change actions
     $settings->password_expiry_days = 30;
     $settings->save();
 
-    $extender = new PasswordPolicyUserTableExtender;
+    $extender = resolve(PasswordPolicyUserResourceBridge::class);
     $user = UserFactory::new()->create([
         'must_change_password' => false,
         'password_changed_at' => now()->subDays(60),
@@ -393,7 +393,7 @@ it('requires user edit authorization before forcing password changes from table 
     $viewer = test()->createUserWithPermission(['view_user', 'view_any_user']);
     test()->actingAs($viewer);
 
-    $extender = new PasswordPolicyUserTableExtender;
+    $extender = resolve(PasswordPolicyUserResourceBridge::class);
     $canMarkUser = new ReflectionMethod($extender, 'canMarkUser');
     $markUser = new ReflectionMethod($extender, 'markUser');
 
@@ -413,7 +413,7 @@ it('hides force-change table actions when force-change enforcement is disabled',
     $settings->force_change_enabled = false;
     $settings->save();
 
-    $extender = resolve(PasswordPolicyUserTableExtender::class);
+    $extender = resolve(PasswordPolicyUserResourceBridge::class);
 
     expect($extender->recordActions())->toBe([])
         ->and($extender->toolbarActions())->toBe([]);

@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace Capell\PasswordPolicy\Bridges;
 
 use Capell\Admin\Contracts\Bridges\AdminBridge;
+use Capell\Admin\Contracts\Bridges\UserResourceBridge;
+use Capell\Admin\Contracts\Extenders\AdminPanelExtender;
+use Capell\Admin\Data\AdminSurfaceContributionData;
 use Capell\Admin\Data\Bridges\AdminBridgeContextData;
 use Capell\Admin\Data\Extensions\ExtensionManagementSurfaceData;
+use Capell\Admin\Facades\CapellAdmin;
 use Capell\Admin\Support\Bridges\AdminBridgeRegistrar;
 use Capell\PasswordPolicy\Filament\Extenders\PasswordPolicyPanelExtender;
-use Capell\PasswordPolicy\Filament\Extenders\PasswordPolicyUserFormExtender;
-use Capell\PasswordPolicy\Filament\Extenders\PasswordPolicyUserTableExtender;
+use Capell\PasswordPolicy\Filament\Extenders\PasswordPolicyUserResourceBridge;
 use Capell\PasswordPolicy\Filament\Pages\ForcedPasswordChangePage;
 use Capell\PasswordPolicy\Filament\Pages\PasswordPolicySettingsPage;
 use Filament\Support\Icons\Heroicon;
@@ -26,7 +29,13 @@ final class PasswordPolicyAdminBridge implements AdminBridge
     {
         $registrar->page(ForcedPasswordChangePage::class);
         $registrar->page(PasswordPolicySettingsPage::class);
-        $registrar->panelExtender(PasswordPolicyPanelExtender::class);
+        if ($this->hasPanelExtender()) {
+            CapellAdmin::contributeToAdminSurface(
+                AdminSurfaceContributionData::panelExtender(PasswordPolicyPanelExtender::class),
+            );
+        } else {
+            $registrar->panelExtender(PasswordPolicyPanelExtender::class);
+        }
 
         $registrar->extensionManagementSurface(ExtensionManagementSurfaceData::settings(
             packageName: $context->packageName,
@@ -34,7 +43,22 @@ final class PasswordPolicyAdminBridge implements AdminBridge
             settingsGroup: 'password_policy',
             icon: Heroicon::OutlinedKey,
         ));
-        $registrar->userResourceBridge(PasswordPolicyUserFormExtender::class);
-        $registrar->userResourceBridge(PasswordPolicyUserTableExtender::class);
+        if (! $this->hasUserResourceBridge()) {
+            $registrar->userResourceBridge(PasswordPolicyUserResourceBridge::class);
+        }
+    }
+
+    private function hasUserResourceBridge(): bool
+    {
+        return collect(app()->tagged(UserResourceBridge::TAG))->contains(
+            static fn (object $bridge): bool => $bridge instanceof PasswordPolicyUserResourceBridge,
+        );
+    }
+
+    private function hasPanelExtender(): bool
+    {
+        return collect(app()->tagged(AdminPanelExtender::TAG))->contains(
+            static fn (object $extender): bool => $extender instanceof PasswordPolicyPanelExtender,
+        );
     }
 }

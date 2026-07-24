@@ -20,13 +20,13 @@ use Capell\PasswordPolicy\Console\Commands\PrunePasswordHistoryCommand;
 use Capell\PasswordPolicy\Console\Commands\RequirePasswordChangeCommand;
 use Capell\PasswordPolicy\Console\Commands\SendExpiryWarningsCommand;
 use Capell\PasswordPolicy\Filament\Extenders\PasswordPolicyPanelExtender;
-use Capell\PasswordPolicy\Filament\Extenders\PasswordPolicyUserFormExtender;
-use Capell\PasswordPolicy\Filament\Extenders\PasswordPolicyUserTableExtender;
+use Capell\PasswordPolicy\Filament\Extenders\PasswordPolicyUserResourceBridge;
 use Capell\PasswordPolicy\Filament\Pages\ForcedPasswordChangePage;
 use Capell\PasswordPolicy\Filament\Pages\PasswordPolicySettingsPage;
 use Capell\PasswordPolicy\Filament\Settings\PasswordPolicySettingsSchema;
 use Capell\PasswordPolicy\Settings\PasswordPolicySettings;
 use Filament\Support\Icons\Heroicon;
+use Override;
 use Spatie\LaravelPackageTools\Package;
 use Throwable;
 
@@ -65,10 +65,23 @@ final class PasswordPolicyServiceProvider extends AbstractPackageServiceProvider
             return;
         }
 
+        if (! $this->hasPanelExtender()) {
+            $this->app->tag(PasswordPolicyPanelExtender::class, AdminPanelExtender::TAG);
+        }
+
         $this
             ->registerSettingsWhenRegistryIsReady()
-            ->registerAdminSurface()
             ->registerConfigSettings();
+    }
+
+    #[Override]
+    public function packageBooted(): void
+    {
+        if (config('capell-password-policy.enabled', true) !== true || ! $this->isPackageInstalled()) {
+            return;
+        }
+
+        $this->registerAdminSurface();
     }
 
     private function registerSettingsWhenRegistryIsReady(): self
@@ -102,18 +115,30 @@ final class PasswordPolicyServiceProvider extends AbstractPackageServiceProvider
         CapellAdmin::contributeToAdminSurface(AdminSurfaceContributionData::page(PasswordPolicySettingsPage::class));
         CapellAdmin::contributeToAdminSurface(AdminSurfaceContributionData::page(ForcedPasswordChangePage::class));
 
-        $this->app->tag(PasswordPolicyPanelExtender::class, AdminPanelExtender::TAG);
+        if (! $this->hasPanelExtender()) {
+            $this->app->tag(PasswordPolicyPanelExtender::class, AdminPanelExtender::TAG);
+        }
 
-        if (interface_exists(UserResourceBridge::class)) {
-            $this->app->scoped(PasswordPolicyUserFormExtender::class);
-            $this->app->scoped(PasswordPolicyUserTableExtender::class);
-            $this->app->tag([
-                PasswordPolicyUserFormExtender::class,
-                PasswordPolicyUserTableExtender::class,
-            ], UserResourceBridge::TAG);
+        if (interface_exists(UserResourceBridge::class) && ! $this->hasUserResourceBridge()) {
+            $this->app->scoped(PasswordPolicyUserResourceBridge::class);
+            $this->app->tag(PasswordPolicyUserResourceBridge::class, UserResourceBridge::TAG);
         }
 
         return $this;
+    }
+
+    private function hasUserResourceBridge(): bool
+    {
+        return collect($this->app->tagged(UserResourceBridge::TAG))->contains(
+            static fn (object $bridge): bool => $bridge instanceof PasswordPolicyUserResourceBridge,
+        );
+    }
+
+    private function hasPanelExtender(): bool
+    {
+        return collect($this->app->tagged(AdminPanelExtender::TAG))->contains(
+            static fn (object $extender): bool => $extender instanceof PasswordPolicyPanelExtender,
+        );
     }
 
     private function registerPasswordPolicySettingsExtensionPage(): self

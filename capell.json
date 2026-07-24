@@ -53,13 +53,11 @@
             "class": "Capell\\PasswordPolicy\\Manifest\\PasswordPolicyAdminExtendersContribution",
             "extenderClasses": [
                 "Capell\\PasswordPolicy\\Filament\\Extenders\\PasswordPolicyPanelExtender",
-                "Capell\\PasswordPolicy\\Filament\\Extenders\\PasswordPolicyUserFormExtender",
-                "Capell\\PasswordPolicy\\Filament\\Extenders\\PasswordPolicyUserTableExtender"
+                "Capell\\PasswordPolicy\\Filament\\Extenders\\PasswordPolicyUserResourceBridge"
             ],
             "tags": [
                 "capell.admin.panel_extenders",
-                "capell.admin.user-form-extender",
-                "capell.admin.user_table_extenders"
+                "capell.admin.user_resource_bridges"
             ]
         },
         {

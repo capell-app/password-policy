@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\Route as RouteFacade;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 uses()->group('password-policy');
@@ -102,6 +103,22 @@ it('does nothing when the authenticated user is compliant', function (): void {
     $user = UserFactory::new()->create([
         'must_change_password' => false,
     ]);
+
+    $response = runPasswordPolicyMiddleware(
+        makePasswordPolicyMiddlewareRequest('/admin/pages', $user),
+    );
+
+    expect($response->getContent())->toBe('next');
+});
+
+it('does nothing when the forced password change route is unavailable', function (): void {
+    enablePasswordPolicyForcedChanges();
+
+    $user = UserFactory::new()->create([
+        'must_change_password' => true,
+    ]);
+
+    RouteFacade::shouldReceive('has')->once()->andReturnFalse();
 
     $response = runPasswordPolicyMiddleware(
         makePasswordPolicyMiddlewareRequest('/admin/pages', $user),
