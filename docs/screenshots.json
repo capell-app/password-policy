@@ -52,6 +52,28 @@
             "useCase": "An administrator reviews password status columns, filters users by policy state, and triggers require-password-change actions.",
             "screenshotPath": "packages/password-policy/docs/screenshots/user-password-policy-columns.png",
             "darkScreenshotPath": "packages/password-policy/docs/screenshots/user-password-policy-columns-dark.png"
+        },
+        {
+            "id": "password-policy-admin-sidebar-menu-open",
+            "title": "Password Policy settings page with admin sidebar menu open.",
+            "package": "password-policy",
+            "surface": "admin",
+            "targetType": "admin-surface",
+            "target": "PasswordPolicySettingsPage",
+            "scenario": "admin-index",
+            "url": "/password-policy/settings",
+            "waitFor": "form",
+            "required": false,
+            "notes": "Capture the package settings page after the package is installed and settings migrations have run. Capture this same admin surface with the fully collapsible sidebar opened.",
+            "useCase": "An administrator configures password age, reuse, complexity, and enforcement rules.",
+            "screenshotPath": "packages/password-policy/docs/screenshots/password-policy-admin-sidebar-menu-open.png",
+            "darkScreenshotPath": "packages/password-policy/docs/screenshots/password-policy-admin-sidebar-menu-open-dark.png",
+            "interactions": [
+                {
+                    "type": "click",
+                    "selector": ".fi-topbar-open-collapse-sidebar-btn"
+                }
+            ]
         }
     ]
 }
