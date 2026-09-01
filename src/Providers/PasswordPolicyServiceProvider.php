@@ -57,21 +57,14 @@ final class PasswordPolicyServiceProvider extends AbstractPackageServiceProvider
             ]);
     }
 
+    #[Override]
     public function registeringPackage(): void
     {
         parent::registeringPackage();
 
-        if (config('capell-password-policy.enabled', true) !== true) {
-            return;
-        }
-
-        if (! $this->hasPanelExtender()) {
+        if (config('capell-password-policy.enabled', true) === true && ! $this->hasPanelExtender()) {
             $this->app->tag(PasswordPolicyPanelExtender::class, AdminPanelExtender::TAG);
         }
-
-        $this
-            ->registerSettingsWhenRegistryIsReady()
-            ->registerConfigSettings();
     }
 
     #[Override]
@@ -82,6 +75,18 @@ final class PasswordPolicyServiceProvider extends AbstractPackageServiceProvider
         }
 
         $this->registerAdminSurface();
+    }
+
+    #[Override]
+    protected function bootInstalledPackage(): self
+    {
+        if (config('capell-password-policy.enabled', true) !== true) {
+            return $this;
+        }
+
+        return $this
+            ->registerSettingsWhenRegistryIsReady()
+            ->registerConfigSettings();
     }
 
     private function registerSettingsWhenRegistryIsReady(): self

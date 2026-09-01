@@ -325,12 +325,11 @@ it('prunes password history per user while preserving the most recent hashes', f
 
     $firstUserHashes = DB::table('password_policy_password_histories')
         ->where('user_id', $firstUser->getKey())
-        ->orderBy('created_at')
+        ->oldest()
         ->pluck('password')
         ->all();
     $secondUserHashes = DB::table('password_policy_password_histories')
-        ->where('user_id', $secondUser->getKey())
-        ->orderBy('created_at')
+        ->where('user_id', $secondUser->getKey())->oldest()
         ->pluck('password')
         ->all();
 
@@ -345,10 +344,10 @@ it('validates prune password history command options and supports dry runs', fun
         'newest' => '2026-01-02 00:00:00',
     ]);
 
-    test()->artisan('capell:password-policy:prune-history', ['--keep' => '0'])
+    capell_artisan('capell:password-policy:prune-history', ['--keep' => '0'])
         ->assertFailed();
 
-    test()->artisan('capell:password-policy:prune-history', [
+    capell_artisan('capell:password-policy:prune-history', [
         '--keep' => '1',
         '--user-id' => (string) passwordPolicyIntegerKey($user),
         '--dry-run' => true,

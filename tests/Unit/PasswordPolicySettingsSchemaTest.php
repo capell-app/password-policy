@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Capell\Core\Database\Factories\UserFactory;
+use Capell\Core\Facades\CapellCore;
+use Capell\Core\Support\Settings\SettingsSchemaRegistry;
 use Capell\PasswordPolicy\Actions\EvaluatePasswordPolicyAction;
 use Capell\PasswordPolicy\Actions\MarkUserForPasswordChangeAction;
 use Capell\PasswordPolicy\Actions\ValidatePasswordChangeAction;
@@ -11,6 +13,7 @@ use Capell\PasswordPolicy\Data\ResolvedPasswordPolicySettingsData;
 use Capell\PasswordPolicy\Filament\Pages\PasswordPolicySettingsPage;
 use Capell\PasswordPolicy\Filament\Settings\PasswordPolicySettingsSchema;
 use Capell\PasswordPolicy\Health\PasswordPolicyHealthCheck;
+use Capell\PasswordPolicy\Providers\PasswordPolicyServiceProvider;
 use Capell\PasswordPolicy\Settings\PasswordPolicySettings;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -45,6 +48,17 @@ it('builds settings schema controls and exposes package metadata', function (): 
         ->and($fourthGridComponents[0])->toBeInstanceOf(Toggle::class)
         ->and($fourthGridComponents[1])->toBeInstanceOf(Toggle::class)
         ->and($fourthGridComponents[2])->toBeInstanceOf(TextInput::class);
+});
+
+it('does not register settings or config while the package is uninstalled', function (): void {
+    config(['settings.settings' => []]);
+    app()->instance(SettingsSchemaRegistry::class, new SettingsSchemaRegistry);
+    CapellCore::forcePackageInstalled(PasswordPolicyServiceProvider::$packageName, false);
+
+    app()->register(PasswordPolicyServiceProvider::class, force: true);
+
+    expect(resolve(SettingsSchemaRegistry::class)->getSettingsClass('password_policy'))->toBeNull()
+        ->and(config('settings.settings'))->not->toContain(PasswordPolicySettings::class);
 });
 
 it('does not expire missing legacy password change timestamps when expiry is enabled', function (): void {
