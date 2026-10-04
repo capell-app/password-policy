@@ -10,8 +10,6 @@ Password Policy adds configurable password strength, expiry, forced-change, reus
 
 Admins configure the policy and can require a user to change their password. Users are directed through the forced-change screen when they are flagged for a change or their password has expired.
 
-Evidence: [`src/Actions/EvaluatePasswordPolicyAction.php`](src/Actions/EvaluatePasswordPolicyAction.php), [`src/Actions/ValidatePasswordChangeAction.php`](src/Actions/ValidatePasswordChangeAction.php), [`src/Actions/RecordPasswordHistoryAction.php`](src/Actions/RecordPasswordHistoryAction.php), [`tests/Unit/PasswordPolicyActionTest.php`](tests/Unit/PasswordPolicyActionTest.php), [`src/Filament/Pages/PasswordPolicySettingsPage.php`](src/Filament/Pages/PasswordPolicySettingsPage.php), [`src/Filament/Pages/ForcedPasswordChangePage.php`](src/Filament/Pages/ForcedPasswordChangePage.php), [`src/Actions/MarkUserForPasswordChangeAction.php`](src/Actions/MarkUserForPasswordChangeAction.php), [`tests/Feature/PasswordPolicyAdminTest.php`](tests/Feature/PasswordPolicyAdminTest.php).
-
 Status details:
 
 - Status: Available
@@ -26,8 +24,6 @@ Status details:
 **For developers:** Policy evaluation and password updates live in typed Actions, while middleware enforces the result consistently across admin requests.
 
 **For teams:** Operators can apply one account-password standard and identify users who need to update their credentials.
-
-Evidence: [`src/Actions/EvaluatePasswordPolicyAction.php`](src/Actions/EvaluatePasswordPolicyAction.php), [`src/Actions/UpdatePasswordAction.php`](src/Actions/UpdatePasswordAction.php), [`tests/Feature/EnsurePasswordPolicyComplianceMiddlewareTest.php`](tests/Feature/EnsurePasswordPolicyComplianceMiddlewareTest.php), [`docs/overview.admin.md`](docs/overview.admin.md), [`src/Actions/BuildPasswordSecurityPostureReportAction.php`](src/Actions/BuildPasswordSecurityPostureReportAction.php), [`src/Actions/SendPasswordExpiryWarningNotificationsAction.php`](src/Actions/SendPasswordExpiryWarningNotificationsAction.php).
 
 ## Screens And Workflow
 
@@ -172,7 +168,7 @@ Screenshot contract: `docs/screenshots.json`.
 ## Quick Start
 
 1. Install the package: `composer require capell-app/password-policy`.
-2. Open the package admin surface at `/password-policy/settings` and confirm Password Policy is available.
+2. Open the package admin surface at `/admin/password-policy/settings` and confirm Password Policy is available.
 
 ## Next Steps
 
@@ -187,6 +183,5 @@ Screenshot contract: `docs/screenshots.json`.
 - [Capell documentation design system](../../docs/DESIGN_SYSTEM.md)
 - [Capell and package ERD notes](../../docs/erd/capell-and-package-erds.md)
 - Related packages: [Access Gate](../access-gate/README.md), [Diagnostics](../diagnostics/README.md), [Login Audit](../login-audit/README.md), [Privacy Center](../privacy-center/README.md).
-- Focused tests: `vendor/bin/pest packages/password-policy/tests --configuration=phpunit.xml`.
 
 <!-- prettier-ignore-end -->

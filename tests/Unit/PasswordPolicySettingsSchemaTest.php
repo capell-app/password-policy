@@ -17,12 +17,60 @@ use Capell\PasswordPolicy\Providers\PasswordPolicyServiceProvider;
 use Capell\PasswordPolicy\Settings\PasswordPolicySettings;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Text;
+use Filament\Schemas\Concerns\InteractsWithSchemas;
+use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
+use Livewire\Component as LivewireComponent;
+use PHPUnit\Framework\Assert;
+
+it('adds translated helper text to password policy controls', function (): void {
+    $livewire = new class extends LivewireComponent implements HasSchemas
+    {
+        use InteractsWithSchemas;
+    };
+    $schema = Schema::make($livewire);
+    $schema->components(PasswordPolicySettingsSchema::make($schema));
+
+    $components = array_values(array_filter(
+        $schema->getComponents(withHidden: true),
+        static fn (mixed $component): bool => $component instanceof Component,
+    ));
+    $components = flattenPasswordPolicySettingsComponents($components);
+
+    $helperTranslations = [
+        'password_expiry_days' => __('capell-password-policy::settings.password_expiry_days_helper'),
+        'password_expiry_warning_days' => __('capell-password-policy::settings.password_expiry_warning_days_helper'),
+        'force_change_enabled' => __('capell-password-policy::settings.force_change_enabled_helper'),
+        'minimum_password_length' => __('capell-password-policy::settings.minimum_password_length_helper'),
+        'require_mixed_case' => __('capell-password-policy::settings.require_mixed_case_helper'),
+        'require_numbers' => __('capell-password-policy::settings.require_numbers_helper'),
+        'require_symbols' => __('capell-password-policy::settings.require_symbols_helper'),
+        'compromised_password_checks_enabled' => __('capell-password-policy::settings.compromised_password_checks_enabled_helper'),
+        'password_history_enabled' => __('capell-password-policy::settings.password_history_enabled_helper'),
+        'password_history_count' => __('capell-password-policy::settings.password_history_count_helper'),
+    ];
+
+    foreach ($helperTranslations as $field => $translation) {
+        expect($translation)
+            ->toBeString()
+            ->not->toBeEmpty()
+            ->not->toBe("capell-password-policy::settings.{$field}_helper");
+
+        $component = collect($components)
+            ->first(fn (mixed $component): bool => $component instanceof Component
+                && method_exists($component, 'getName')
+                && $component->getName() === $field);
+
+        Assert::assertInstanceOf(Component::class, $component, $field);
+        expect(passwordPolicyHelperText($component))->toBe($translation);
+    }
+});
 
 it('builds settings schema controls and exposes package metadata', function (): void {
     $components = PasswordPolicySettingsSchema::make(Schema::make());
@@ -35,6 +83,10 @@ it('builds settings schema controls and exposes package metadata', function (): 
         ->and($components[1])->toBeInstanceOf(Grid::class)
         ->and($components[2])->toBeInstanceOf(Grid::class)
         ->and($components[3])->toBeInstanceOf(Grid::class);
+
+    Assert::assertInstanceOf(Grid::class, $components[0]);
+    Assert::assertInstanceOf(Grid::class, $components[2]);
+    Assert::assertInstanceOf(Grid::class, $components[3]);
 
     $firstGridComponents = rawPasswordPolicySettingsChildComponents($components[0]);
     $thirdGridComponents = rawPasswordPolicySettingsChildComponents($components[2]);
@@ -316,4 +368,41 @@ function rawPasswordPolicySettingsChildComponentsForHelper(mixed $component): ar
     }
 
     return $components;
+}
+
+function passwordPolicyHelperText(Component $component): string
+{
+    $belowContent = $component->getChildComponents('below_content');
+
+    Assert::assertCount(1, $belowContent);
+    Assert::assertInstanceOf(Text::class, $belowContent[0]);
+
+    $content = $belowContent[0]->getContent();
+    Assert::assertIsString($content);
+
+    return $content;
+}
+
+/**
+ * @param  array<array-key, Component>  $components
+ * @return list<Component>
+ */
+function flattenPasswordPolicySettingsComponents(array $components): array
+{
+    /** @var list<Component> $flattenedComponents */
+    $flattenedComponents = [];
+
+    foreach ($components as $component) {
+        $flattenedComponents[] = $component;
+        foreach ($component->getChildSchemas(withHidden: true) as $childSchema) {
+            $childComponents = array_values(array_filter(
+                $childSchema->getComponents(withHidden: true),
+                static fn (mixed $childComponent): bool => $childComponent instanceof Component,
+            ));
+
+            array_push($flattenedComponents, ...flattenPasswordPolicySettingsComponents($childComponents));
+        }
+    }
+
+    return $flattenedComponents;
 }
