@@ -36,6 +36,9 @@ final class PasswordPolicyServiceProvider extends AbstractPackageServiceProvider
 
     public static string $packageName = 'capell-app/password-policy';
 
+    private bool $installedRuntimeBooted = false;
+
+    #[Override]
     public function configurePackage(Package $package): void
     {
         $package
@@ -62,31 +65,36 @@ final class PasswordPolicyServiceProvider extends AbstractPackageServiceProvider
     {
         parent::registeringPackage();
 
-        if (config('capell-password-policy.enabled', true) === true && ! $this->hasPanelExtender()) {
+        // Filament snapshots middleware and page routes when it builds the panel.
+        // Keep enforcement ready for installation in a retained application;
+        // the middleware and hidden page check availability on each request.
+        if (! $this->hasPanelExtender()) {
             $this->app->tag(PasswordPolicyPanelExtender::class, AdminPanelExtender::TAG);
         }
+
+        $this->booted($this->registerEnabledRuntime(...));
     }
 
     #[Override]
-    public function packageBooted(): void
+    protected function bootInstalledRuntime(): void
     {
-        if (config('capell-password-policy.enabled', true) !== true || ! $this->isPackageInstalled()) {
+        $this->registerEnabledRuntime();
+    }
+
+    private function registerEnabledRuntime(): void
+    {
+        if ($this->installedRuntimeBooted
+            || ! $this->isPackageInstalled()
+            || config('capell-password-policy.enabled', true) !== true) {
             return;
         }
 
-        $this->registerAdminSurface();
-    }
-
-    #[Override]
-    protected function bootInstalledPackage(): self
-    {
-        if (config('capell-password-policy.enabled', true) !== true) {
-            return $this;
-        }
-
-        return $this
+        $this
             ->registerSettingsWhenRegistryIsReady()
-            ->registerConfigSettings();
+            ->registerConfigSettings()
+            ->registerAdminSurface();
+
+        $this->installedRuntimeBooted = true;
     }
 
     private function registerSettingsWhenRegistryIsReady(): self

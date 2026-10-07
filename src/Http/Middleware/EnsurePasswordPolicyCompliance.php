@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Capell\PasswordPolicy\Http\Middleware;
 
+use Capell\Core\Facades\CapellCore;
 use Capell\PasswordPolicy\Actions\EvaluatePasswordPolicyAction;
 use Capell\PasswordPolicy\Filament\Pages\ForcedPasswordChangePage;
+use Capell\PasswordPolicy\Providers\PasswordPolicyServiceProvider;
 use Closure;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
@@ -17,17 +19,24 @@ class EnsurePasswordPolicyCompliance
 {
     public function handle(Request $request, Closure $next): Response
     {
+        if (config('capell-password-policy.enabled', true) !== true
+            || ! CapellCore::isPackageEnabled(PasswordPolicyServiceProvider::$packageName)) {
+            return $next($request);
+        }
+
         $user = $request->user();
+
+        if (! $user instanceof Model || ! EvaluatePasswordPolicyAction::run($user)->shouldRedirect()) {
+            return $next($request);
+        }
 
         $changePasswordUrl = $this->changePasswordUrl();
 
-        if (! $user instanceof Model || $changePasswordUrl === null || $this->isAllowedRoute($request, $changePasswordUrl)) {
+        if ($this->isAllowedRoute($request, $changePasswordUrl)) {
             return $next($request);
         }
 
-        if (! EvaluatePasswordPolicyAction::run($user)->shouldRedirect()) {
-            return $next($request);
-        }
+        abort_if($changePasswordUrl === null, 503);
 
         return redirect($changePasswordUrl);
     }
@@ -44,14 +53,18 @@ class EnsurePasswordPolicyCompliance
         return ForcedPasswordChangePage::getUrl(panel: $panel?->getId());
     }
 
-    private function isAllowedRoute(Request $request, string $changePasswordUrl): bool
+    private function isAllowedRoute(Request $request, ?string $changePasswordUrl): bool
     {
-        $changePasswordPath = parse_url($changePasswordUrl, PHP_URL_PATH);
-
-        if (is_string($changePasswordPath) && $request->is(ltrim($changePasswordPath, '/'))) {
+        if ($request->routeIs('filament.*.auth.logout')) {
             return true;
         }
 
-        return $request->routeIs('filament.*.auth.logout');
+        if ($changePasswordUrl === null) {
+            return false;
+        }
+
+        $changePasswordPath = parse_url($changePasswordUrl, PHP_URL_PATH);
+
+        return is_string($changePasswordPath) && $request->is(ltrim($changePasswordPath, '/'));
     }
 }

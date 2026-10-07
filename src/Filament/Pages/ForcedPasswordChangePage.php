@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Capell\PasswordPolicy\Filament\Pages;
 
 use BackedEnum;
+use Capell\Core\Facades\CapellCore;
 use Capell\PasswordPolicy\Actions\EvaluatePasswordPolicyAction;
 use Capell\PasswordPolicy\Actions\UpdatePasswordAction;
 use Capell\PasswordPolicy\Data\PasswordChangeData;
+use Capell\PasswordPolicy\Providers\PasswordPolicyServiceProvider;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
@@ -44,6 +46,11 @@ class ForcedPasswordChangePage extends Page implements HasForms
     #[Override]
     public static function canAccess(): bool
     {
+        if (config('capell-password-policy.enabled', true) !== true
+            || ! CapellCore::isPackageEnabled(PasswordPolicyServiceProvider::$packageName)) {
+            return false;
+        }
+
         $user = auth()->user();
 
         if (! $user instanceof Model) {

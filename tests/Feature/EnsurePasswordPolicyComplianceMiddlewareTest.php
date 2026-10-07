@@ -12,7 +12,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Route as RouteFacade;
+use PHPUnit\Framework\Assert;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 uses()->group('password-policy');
 
@@ -111,7 +113,7 @@ it('does nothing when the authenticated user is compliant', function (): void {
     expect($response->getContent())->toBe('next');
 });
 
-it('does nothing when the forced password change route is unavailable', function (): void {
+it('fails closed for non-compliant users when the forced password change route is unavailable', function (): void {
     enablePasswordPolicyForcedChanges();
 
     $user = UserFactory::new()->create([
@@ -120,9 +122,14 @@ it('does nothing when the forced password change route is unavailable', function
 
     RouteFacade::shouldReceive('has')->once()->andReturnFalse();
 
-    $response = runPasswordPolicyMiddleware(
-        makePasswordPolicyMiddlewareRequest('/admin/pages', $user),
-    );
+    // Interface-typed exception callbacks are interpreted as message matchers.
+    try {
+        runPasswordPolicyMiddleware(makePasswordPolicyMiddlewareRequest('/admin/pages', $user));
+    } catch (HttpException $exception) {
+        expect($exception->getStatusCode())->toBe(503);
 
-    expect($response->getContent())->toBe('next');
+        return;
+    }
+
+    Assert::fail('Expected the non-compliant request to be rejected when the forced password change route is unavailable.');
 });
