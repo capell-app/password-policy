@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Capell\PasswordPolicy\Filament\Extenders;
 
+use Capell\Admin\Data\Schemas\UserSchemaContextData;
 use Capell\Admin\Filament\Resources\Users\UserResource;
 use Capell\Admin\Support\Bridges\AbstractUserResourceBridge;
+use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Database\RuntimeSchemaState;
 use Capell\PasswordPolicy\Actions\MarkUserForPasswordChangeAction;
 use Capell\PasswordPolicy\Actions\NotifyPasswordPolicyLifecycleEventAction;
@@ -14,6 +16,7 @@ use Capell\PasswordPolicy\Actions\ValidatePasswordChangeAction;
 use Capell\PasswordPolicy\Data\PasswordChangeData;
 use Capell\PasswordPolicy\Enums\PasswordPolicyLifecycleEvent;
 use Capell\PasswordPolicy\Events\PasswordChanged;
+use Capell\PasswordPolicy\Providers\PasswordPolicyServiceProvider;
 use Capell\PasswordPolicy\Support\PasswordPolicySettingsResolver;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -27,12 +30,21 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
+use Override;
 
 final class PasswordPolicyUserResourceBridge extends AbstractUserResourceBridge
 {
     /** @var array<string, string> */
     private array $pendingPasswordHistoryHashes = [];
 
+    #[Override]
+    public function supports(UserSchemaContextData $context): bool
+    {
+        return config('capell-password-policy.enabled', true) === true
+            && CapellCore::isPackageEnabled(PasswordPolicyServiceProvider::$packageName);
+    }
+
+    #[Override]
     public function mutateDataBeforeCreate(array $data): array
     {
         if ($this->hasNoPassword($data)) {
@@ -50,11 +62,13 @@ final class PasswordPolicyUserResourceBridge extends AbstractUserResourceBridge
         return $data;
     }
 
+    #[Override]
     public function afterCreate(Model $record): void
     {
         $this->persistPasswordPolicyAttributes($record);
     }
 
+    #[Override]
     public function mutateDataBeforeSave(Model $record, array $data): array
     {
         if ($this->hasNoPassword($data)) {
@@ -74,6 +88,7 @@ final class PasswordPolicyUserResourceBridge extends AbstractUserResourceBridge
         return $data;
     }
 
+    #[Override]
     public function afterSave(Model $record): void
     {
         if (! $record->wasChanged('password')) {
@@ -96,6 +111,7 @@ final class PasswordPolicyUserResourceBridge extends AbstractUserResourceBridge
         );
     }
 
+    #[Override]
     public function columns(): array
     {
         if (! $this->hasPasswordPolicyColumns()) {
@@ -115,6 +131,7 @@ final class PasswordPolicyUserResourceBridge extends AbstractUserResourceBridge
         ];
     }
 
+    #[Override]
     public function filters(): array
     {
         if (! $this->hasPasswordPolicyColumns()) {
@@ -133,6 +150,7 @@ final class PasswordPolicyUserResourceBridge extends AbstractUserResourceBridge
         ];
     }
 
+    #[Override]
     public function recordActions(): array
     {
         if (! $this->canRequirePasswordChange()) {
@@ -148,6 +166,7 @@ final class PasswordPolicyUserResourceBridge extends AbstractUserResourceBridge
         ];
     }
 
+    #[Override]
     public function toolbarActions(): array
     {
         if (! $this->canRequirePasswordChange()) {

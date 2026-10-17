@@ -13,6 +13,7 @@ use Capell\PasswordPolicy\Http\Middleware\EnsurePasswordPolicyCompliance;
 use Capell\PasswordPolicy\Providers\PasswordPolicyServiceProvider;
 use Capell\PasswordPolicy\Settings\PasswordPolicySettings;
 use Capell\PasswordPolicy\Tests\PasswordPolicyTestCase;
+use Capell\PasswordPolicy\Tests\Support\RetainedAdminAction;
 use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
 use Illuminate\Contracts\Console\Kernel;
@@ -20,7 +21,6 @@ use Illuminate\Routing\RouteCollection;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
-use Livewire\Component;
 use Livewire\Livewire;
 use Livewire\Mechanisms\HandleRequests\HandleRequests;
 use Livewire\Mechanisms\PersistentMiddleware\PersistentMiddleware;
@@ -30,23 +30,9 @@ use ReflectionMethod;
 use RuntimeException;
 use stdClass;
 
-final class RetainedAdminAction extends Component
-{
-    public static int $mutations = 0;
-
-    public function mutate(): void
-    {
-        self::$mutations++;
-    }
-
-    public function render(): string
-    {
-        return '<div>Retained admin action</div>';
-    }
-}
-
 final class InProcessInstallationTest extends PasswordPolicyTestCase
 {
+    #[Override]
     protected function setUp(): void
     {
         parent::setUp();

@@ -36,8 +36,6 @@ final class PasswordPolicyServiceProvider extends AbstractPackageServiceProvider
 
     public static string $packageName = 'capell-app/password-policy';
 
-    private bool $installedRuntimeBooted = false;
-
     #[Override]
     public function configurePackage(Package $package): void
     {
@@ -70,31 +68,17 @@ final class PasswordPolicyServiceProvider extends AbstractPackageServiceProvider
         // the middleware and hidden page check availability on each request.
         if (! $this->hasPanelExtender()) {
             $this->app->tag(PasswordPolicyPanelExtender::class, AdminPanelExtender::TAG);
+            $this->app->instance(AdminPanelExtender::TAG . ':' . PasswordPolicyPanelExtender::class, true);
         }
-
-        $this->booted($this->registerEnabledRuntime(...));
     }
 
     #[Override]
     protected function bootInstalledRuntime(): void
     {
-        $this->registerEnabledRuntime();
-    }
-
-    private function registerEnabledRuntime(): void
-    {
-        if ($this->installedRuntimeBooted
-            || ! $this->isPackageInstalled()
-            || config('capell-password-policy.enabled', true) !== true) {
-            return;
-        }
-
         $this
             ->registerSettingsWhenRegistryIsReady()
             ->registerConfigSettings()
             ->registerAdminSurface();
-
-        $this->installedRuntimeBooted = true;
     }
 
     private function registerSettingsWhenRegistryIsReady(): self
@@ -130,11 +114,13 @@ final class PasswordPolicyServiceProvider extends AbstractPackageServiceProvider
 
         if (! $this->hasPanelExtender()) {
             $this->app->tag(PasswordPolicyPanelExtender::class, AdminPanelExtender::TAG);
+            $this->app->instance(AdminPanelExtender::TAG . ':' . PasswordPolicyPanelExtender::class, true);
         }
 
         if (interface_exists(UserResourceBridge::class) && ! $this->hasUserResourceBridge()) {
             $this->app->scoped(PasswordPolicyUserResourceBridge::class);
             $this->app->tag(PasswordPolicyUserResourceBridge::class, UserResourceBridge::TAG);
+            $this->app->instance(UserResourceBridge::TAG . ':' . PasswordPolicyUserResourceBridge::class, true);
         }
 
         return $this;
@@ -142,16 +128,12 @@ final class PasswordPolicyServiceProvider extends AbstractPackageServiceProvider
 
     private function hasUserResourceBridge(): bool
     {
-        return collect($this->app->tagged(UserResourceBridge::TAG))->contains(
-            static fn (object $bridge): bool => $bridge instanceof PasswordPolicyUserResourceBridge,
-        );
+        return $this->app->bound(UserResourceBridge::TAG . ':' . PasswordPolicyUserResourceBridge::class);
     }
 
     private function hasPanelExtender(): bool
     {
-        return collect($this->app->tagged(AdminPanelExtender::TAG))->contains(
-            static fn (object $extender): bool => $extender instanceof PasswordPolicyPanelExtender,
-        );
+        return $this->app->bound(AdminPanelExtender::TAG . ':' . PasswordPolicyPanelExtender::class);
     }
 
     private function registerPasswordPolicySettingsExtensionPage(): self
@@ -177,11 +159,7 @@ final class PasswordPolicyServiceProvider extends AbstractPackageServiceProvider
                 $capellAdminManager->registerExtensionManagementSurface($surface);
             };
 
-            if ($this->app->bound(CapellAdminManager::class)) {
-                $registerAdminSurface($this->app->make(CapellAdminManager::class));
-            }
-
-            $this->app->afterResolving(CapellAdminManager::class, $registerAdminSurface);
+            $this->callAfterResolving(CapellAdminManager::class, $registerAdminSurface);
         }
 
         return $this;

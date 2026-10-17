@@ -17,14 +17,17 @@ use Capell\PasswordPolicy\Filament\Extenders\PasswordPolicyUserResourceBridge;
 use Capell\PasswordPolicy\Filament\Pages\ForcedPasswordChangePage;
 use Capell\PasswordPolicy\Filament\Pages\PasswordPolicySettingsPage;
 use Filament\Support\Icons\Heroicon;
+use Override;
 
 final class PasswordPolicyAdminBridge implements AdminBridge
 {
+    #[Override]
     public function isEnabled(AdminBridgeContextData $context): bool
     {
         return true;
     }
 
+    #[Override]
     public function register(AdminBridgeRegistrar $registrar, AdminBridgeContextData $context): void
     {
         $registrar->page(ForcedPasswordChangePage::class);
@@ -35,6 +38,7 @@ final class PasswordPolicyAdminBridge implements AdminBridge
             );
         } else {
             $registrar->panelExtender(PasswordPolicyPanelExtender::class);
+            app()->instance(AdminPanelExtender::TAG . ':' . PasswordPolicyPanelExtender::class, true);
         }
 
         $registrar->extensionManagementSurface(ExtensionManagementSurfaceData::settings(
@@ -45,20 +49,17 @@ final class PasswordPolicyAdminBridge implements AdminBridge
         ));
         if (! $this->hasUserResourceBridge()) {
             $registrar->userResourceBridge(PasswordPolicyUserResourceBridge::class);
+            app()->instance(UserResourceBridge::TAG . ':' . PasswordPolicyUserResourceBridge::class, true);
         }
     }
 
     private function hasUserResourceBridge(): bool
     {
-        return collect(app()->tagged(UserResourceBridge::TAG))->contains(
-            static fn (object $bridge): bool => $bridge instanceof PasswordPolicyUserResourceBridge,
-        );
+        return app()->bound(UserResourceBridge::TAG . ':' . PasswordPolicyUserResourceBridge::class);
     }
 
     private function hasPanelExtender(): bool
     {
-        return collect(app()->tagged(AdminPanelExtender::TAG))->contains(
-            static fn (object $extender): bool => $extender instanceof PasswordPolicyPanelExtender,
-        );
+        return app()->bound(AdminPanelExtender::TAG . ':' . PasswordPolicyPanelExtender::class);
     }
 }

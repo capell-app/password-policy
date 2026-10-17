@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use BezhanSalleh\FilamentShield\Support\Utils;
+use Capell\Admin\Actions\AssignPermissionsToRole;
 use Capell\Admin\Contracts\Bridges\UserResourceBridge;
 use Capell\Admin\Contracts\Extenders\AdminPanelExtender;
 use Capell\Admin\Data\Bridges\AdminBridgeContextData;
@@ -41,19 +43,20 @@ use function Pest\Laravel\get;
 
 use Spatie\LaravelPackageTools\Package;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 uses(CreatesAdminUser::class)->group('password-policy');
 
 beforeEach(function (): void {
     Permission::create(['name' => 'View:SettingsPage', 'guard_name' => 'web']);
-    Permission::create(['name' => PasswordPolicySettingsPage::MANAGE_PERMISSION, 'guard_name' => 'web']);
+    AssignPermissionsToRole::run(pages: [PasswordPolicySettingsPage::class]);
     test()->actingAsAdmin();
     $adminUser = auth()->user();
 
     throw_if($adminUser === null, RuntimeException::class, 'Expected password policy admin user to be authenticated.');
 
     $adminUser->givePermissionTo('View:SettingsPage');
-    $adminUser->givePermissionTo(PasswordPolicySettingsPage::MANAGE_PERMISSION);
+    $adminUser->givePermissionTo('View:PasswordPolicySettingsPage');
 });
 
 function invokePasswordPolicyProviderMethod(object $provider, string $method): void
@@ -96,15 +99,20 @@ it('declares its installable database migrations', function (): void {
     ]);
 });
 
-it('requires the global manage permission to access password policy settings', function (): void {
+it('requires the generated page permission to access password policy settings', function (): void {
+    Role::findOrCreate(Utils::getPanelUserRoleName(), 'web');
     $adminUser = UserFactory::new()->create();
+    $adminUser->assignRole(Utils::getPanelUserRoleName());
+
     test()->actingAs($adminUser);
 
     expect(PasswordPolicySettingsPage::canAccess())->toBeFalse();
+    get(PasswordPolicySettingsPage::getUrl())->assertForbidden();
 
-    $adminUser->givePermissionTo(PasswordPolicySettingsPage::MANAGE_PERMISSION);
+    $adminUser->givePermissionTo('View:PasswordPolicySettingsPage');
 
     expect(PasswordPolicySettingsPage::canAccess())->toBeTrue();
+    get(PasswordPolicySettingsPage::getUrl())->assertSuccessful();
 });
 
 it('declares its password policy console commands', function (): void {

@@ -6,7 +6,7 @@
     "kind": "package",
     "capellApiVersion": "^1.0",
     "version": "1.0.0",
-    "description": "Enforce admin password expiry, forced resets, reuse history, and breach (HIBP) checks across your Capell panels — configured from one settings screen, no code.",
+    "description": "Enforce admin password expiry, forced resets, reuse history, and breach (HIBP) checks across your Capell panels, configured from one settings screen, no code.",
     "product": {
         "group": "Capell Security & Compliance",
         "tier": "premium",
@@ -177,7 +177,7 @@
         "privateDocsRequested": true
     },
     "marketplace": {
-        "summary": "Enforce admin password expiry, forced resets, reuse history, and breach (HIBP) checks across your Capell panels — configured from one settings screen, no code.",
+        "summary": "Enforce admin password expiry, forced resets, reuse history, and breach (HIBP) checks across your Capell panels, configured from one settings screen, no code.",
         "screenshots": [
             {
                 "path": "docs/assets/marketplace/extension-card.jpg",

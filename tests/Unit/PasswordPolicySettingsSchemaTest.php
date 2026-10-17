@@ -104,9 +104,22 @@ it('builds settings schema controls and exposes package metadata', function (): 
 });
 
 it('describes the minimum password length setting and enforces its value', function (): void {
-    $components = PasswordPolicySettingsSchema::make(Schema::make());
-    $complexityGridComponents = rawPasswordPolicySettingsChildComponentsForHelper($components[2]);
-    $helperText = rawPasswordPolicySettingsHelperText($complexityGridComponents[0]);
+    $livewire = new class extends LivewireComponent implements HasSchemas
+    {
+        use InteractsWithSchemas;
+    };
+    $schema = Schema::make($livewire);
+    $schema->components(PasswordPolicySettingsSchema::make($schema));
+    $components = array_values(array_filter(
+        $schema->getComponents(withHidden: true),
+        static fn (mixed $component): bool => $component instanceof Component,
+    ));
+    $components = flattenPasswordPolicySettingsComponents($components);
+    $minimumLength = collect($components)->first(
+        fn (Component $component): bool => $component instanceof TextInput && $component->getName() === 'minimum_password_length',
+    );
+    Assert::assertInstanceOf(TextInput::class, $minimumLength);
+    $helperText = passwordPolicyHelperText($minimumLength);
 
     expect($helperText)->toBe('Sets the minimum number of characters required for new passwords.');
 
@@ -304,70 +317,6 @@ function rawPasswordPolicySettingsChildComponents(Grid $grid): array
     $childComponents = $reflectionProperty->getValue($grid);
 
     return $childComponents['default'] ?? [];
-}
-
-function rawPasswordPolicySettingsHelperText(mixed $field): string
-{
-    if (! $field instanceof TextInput) {
-        throw new RuntimeException('Expected a password policy text input.');
-    }
-
-    $reflectionProperty = new ReflectionProperty($field, 'childComponents');
-    $childComponents = $reflectionProperty->getValue($field);
-
-    if (! is_array($childComponents)) {
-        throw new RuntimeException('Expected password policy child components.');
-    }
-
-    $helperTextFactory = $childComponents['below_content'] ?? null;
-
-    if (! is_callable($helperTextFactory)) {
-        throw new RuntimeException('Expected a helper text factory.');
-    }
-
-    $helperText = $helperTextFactory($field);
-
-    if (! $helperText instanceof Text) {
-        throw new RuntimeException('Expected helper text content.');
-    }
-
-    $content = $helperText->getContent();
-
-    if (! is_string($content)) {
-        throw new RuntimeException('Expected string helper text content.');
-    }
-
-    return $content;
-}
-
-/**
- * @return array<int, object>
- */
-function rawPasswordPolicySettingsChildComponentsForHelper(mixed $component): array
-{
-    if (! $component instanceof Grid) {
-        throw new RuntimeException('Expected a password policy settings grid.');
-    }
-
-    $reflectionProperty = new ReflectionProperty($component, 'childComponents');
-    $childComponents = $reflectionProperty->getValue($component);
-    $defaultComponents = is_array($childComponents) ? ($childComponents['default'] ?? []) : null;
-
-    if (! is_array($defaultComponents)) {
-        throw new RuntimeException('Expected password policy grid components.');
-    }
-
-    $components = [];
-
-    foreach ($defaultComponents as $childComponent) {
-        if (! is_object($childComponent)) {
-            throw new RuntimeException('Expected object grid components.');
-        }
-
-        $components[] = $childComponent;
-    }
-
-    return $components;
 }
 
 function passwordPolicyHelperText(Component $component): string

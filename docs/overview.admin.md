@@ -4,7 +4,7 @@ Password Policy applies shared password rules to Capell admin users. It can enfo
 
 ## Where it shows up
 
-Open **System > Password Policy** to configure the rules. Access to that settings page requires `Manage:PasswordPolicySettingsPage`.
+Open **System > Password Policy** to configure the rules. Access to that settings page requires the generated `View:PasswordPolicySettingsPage` permission.
 
 When **Force password change** is enabled, the Users table gains password-policy columns, filters, and single/bulk **Require password change** actions for users the operator is allowed to update. A flagged or expired user is redirected to a private password-change page after signing in and can otherwise only sign out until the password is changed.
 

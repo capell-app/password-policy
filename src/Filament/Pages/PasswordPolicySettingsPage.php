@@ -6,7 +6,9 @@ namespace Capell\PasswordPolicy\Filament\Pages;
 
 use BackedEnum;
 use BezhanSalleh\FilamentShield\Traits\HasPageShield;
+use Capell\Core\Facades\CapellCore;
 use Capell\PasswordPolicy\Filament\Settings\PasswordPolicySettingsSchema;
+use Capell\PasswordPolicy\Providers\PasswordPolicyServiceProvider;
 use Capell\PasswordPolicy\Settings\PasswordPolicySettings;
 use Filament\Pages\SettingsPage;
 use Filament\Schemas\Schema;
@@ -19,7 +21,7 @@ class PasswordPolicySettingsPage extends SettingsPage
 {
     use HasPageShield;
 
-    public const string MANAGE_PERMISSION = 'Manage:PasswordPolicySettingsPage';
+    public const string VIEW_PERMISSION = 'View:PasswordPolicySettingsPage';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedKey;
 
@@ -38,7 +40,9 @@ class PasswordPolicySettingsPage extends SettingsPage
     #[Override]
     public static function canAccess(): bool
     {
-        return auth()->user()?->can(self::MANAGE_PERMISSION) === true;
+        return config('capell-password-policy.enabled', true) === true
+            && CapellCore::isPackageEnabled(PasswordPolicyServiceProvider::$packageName)
+            && auth()->user()?->can(self::VIEW_PERMISSION) === true;
     }
 
     #[Override]
