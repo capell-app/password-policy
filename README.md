@@ -170,6 +170,12 @@ Screenshot contract: `docs/screenshots.json`.
 1. Install the package: `composer require capell-app/password-policy`.
 2. Open the package admin surface at `/admin/password-policy/settings` and confirm Password Policy is available.
 
+## Upgrading
+
+No manual steps between minor versions.
+
+Read [CHANGELOG.md](CHANGELOG.md) before upgrading.
+
 ## Next Steps
 
 - [Package docs](docs/README.md)

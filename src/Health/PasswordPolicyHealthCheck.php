@@ -64,7 +64,7 @@ final class PasswordPolicyHealthCheck implements ChecksExtensionHealth
         $satisfied = ! $settings->forceChangeEnabled || $columnInstalled;
 
         return new DoctorCheckResultData(
-            label: 'Forced password change column',
+            label: 'Password Policy: forced password change column present',
             passed: $satisfied,
             message: $satisfied
                 ? 'Forced password change is either disabled or backed by the must_change_password column.'
@@ -72,6 +72,7 @@ final class PasswordPolicyHealthCheck implements ChecksExtensionHealth
             remediation: $satisfied
                 ? null
                 : 'Run the Password Policy migrations to add the must_change_password column, or disable forced password change.',
+            id: 'legacy.forced.password.change.column',
         );
     }
 
@@ -85,7 +86,7 @@ final class PasswordPolicyHealthCheck implements ChecksExtensionHealth
         $satisfied = ! $settings->passwordExpiryEnabled || $columnInstalled;
 
         return new DoctorCheckResultData(
-            label: 'Password expiry column',
+            label: 'Password Policy: password expiry column present',
             passed: $satisfied,
             message: $satisfied
                 ? 'Password expiry is either disabled or backed by the password_changed_at column.'
@@ -93,6 +94,7 @@ final class PasswordPolicyHealthCheck implements ChecksExtensionHealth
             remediation: $satisfied
                 ? null
                 : 'Run the Password Policy migrations to add the password_changed_at column, or disable password expiry.',
+            id: 'legacy.password.expiry.column',
         );
     }
 
@@ -106,7 +108,7 @@ final class PasswordPolicyHealthCheck implements ChecksExtensionHealth
         $satisfied = ! $settings->passwordHistoryEnabled || $tableInstalled;
 
         return new DoctorCheckResultData(
-            label: 'Password history table',
+            label: 'Password Policy: password history table present',
             passed: $satisfied,
             message: $satisfied
                 ? 'Password history blocking is either disabled or backed by the password_policy_password_histories table.'
@@ -114,6 +116,7 @@ final class PasswordPolicyHealthCheck implements ChecksExtensionHealth
             remediation: $satisfied
                 ? null
                 : 'Run the Password Policy migrations to create the password_policy_password_histories table, or disable password history blocking.',
+            id: 'legacy.password.history.table',
         );
     }
 

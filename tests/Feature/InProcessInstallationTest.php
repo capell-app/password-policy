@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Capell\PasswordPolicy\Tests\Feature;
 
-use Capell\Core\Actions\InstallPackageAction;
+use Capell\Core\Actions\RuntimeRefresh\RefreshInstalledPackageRuntimeAction;
 use Capell\Core\Facades\CapellCore;
-use Capell\Core\Support\Packages\PackageSurfaceRegistrar;
 use Capell\Core\Support\Settings\SettingsSchemaRegistry;
 use Capell\PasswordPolicy\Filament\Pages\ForcedPasswordChangePage;
 use Capell\PasswordPolicy\Http\Middleware\EnsurePasswordPolicyCompliance;
@@ -26,7 +25,6 @@ use Livewire\Mechanisms\HandleRequests\HandleRequests;
 use Livewire\Mechanisms\PersistentMiddleware\PersistentMiddleware;
 use Override;
 use PHPUnit\Framework\Attributes\Test;
-use ReflectionMethod;
 use RuntimeException;
 use stdClass;
 
@@ -233,10 +231,7 @@ final class InProcessInstallationTest extends PasswordPolicyTestCase
     private function refreshPasswordPolicyInstallation(): void
     {
         CapellCore::markPackageInstalled(PasswordPolicyServiceProvider::$packageName);
-        resolve(PackageSurfaceRegistrar::class)->duringPackageInstallation(static function (): void {
-            new ReflectionMethod(InstallPackageAction::class, 'registerInstalledPackageProviders')
-                ->invoke(null, CapellCore::getPackage(PasswordPolicyServiceProvider::$packageName));
-        });
+        RefreshInstalledPackageRuntimeAction::run(CapellCore::getPackage(PasswordPolicyServiceProvider::$packageName));
     }
 
     private function snapshotFrom(string $html, string $componentName): string

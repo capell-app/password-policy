@@ -244,7 +244,7 @@ final class PasswordPolicyUserResourceBridge extends AbstractUserResourceBridge
 
     private function canMarkUser(Model $record): bool
     {
-        if (! $this->canRequirePasswordChange() || ! UserResource::can('edit', $record)) {
+        if (! $this->canRequirePasswordChange() || ! UserResource::canEdit($record)) {
             return false;
         }
 

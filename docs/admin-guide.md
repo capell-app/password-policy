@@ -53,7 +53,7 @@ This guide is for owners and operators who set the password rules for admin acco
 
 ### Turn on first
 
-- **Length and strength rules.** Start with **Minimum password length** and the **Require...** strength options, plus **Block compromised passwords**. These protect new and changed passwords without disrupting anyone immediately.
+- Length and strength rules. Start with **Minimum password length** and the password strength options, plus **Block compromised passwords**. These protect new and changed passwords without disrupting anyone immediately.
 
 ### Add when needed
 
