@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\PasswordPolicy\Actions;
 
 use Capell\Core\Support\Database\RuntimeSchemaState;
+use Capell\Core\Support\TableName;
 use Capell\PasswordPolicy\Support\PasswordPolicySettingsResolver;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,7 @@ final class PrunePasswordHistoryAction
 
     public function handle(?int $keepCount = null, ?int $userId = null, bool $dryRun = false): int
     {
-        if (! resolve(RuntimeSchemaState::class)->hasTable('password_policy_password_histories')) {
+        if (! resolve(RuntimeSchemaState::class)->hasTable(TableName::resolve('password_policy_password_histories'))) {
             return 0;
         }
 
@@ -29,7 +30,7 @@ final class PrunePasswordHistoryAction
         $keepCount = max(1, $keepCount);
         $deleted = 0;
 
-        DB::table('password_policy_password_histories')
+        DB::table(TableName::resolve('password_policy_password_histories'))
             ->select('user_id')
             ->when($userId !== null, static fn (Builder $query): Builder => $query->where('user_id', $userId))
             ->distinct()
@@ -40,14 +41,14 @@ final class PrunePasswordHistoryAction
                     return;
                 }
 
-                $idsToKeep = DB::table('password_policy_password_histories')
+                $idsToKeep = DB::table(TableName::resolve('password_policy_password_histories'))
                     ->where('user_id', (int) $historyUserId)->latest()
                     ->orderByDesc('id')
                     ->limit($keepCount)
                     ->pluck('id')
                     ->all();
 
-                $idsToPrune = DB::table('password_policy_password_histories')
+                $idsToPrune = DB::table(TableName::resolve('password_policy_password_histories'))
                     ->where('user_id', (int) $historyUserId)->latest()
                     ->orderByDesc('id')
                     ->when($idsToKeep !== [], static fn (Builder $query): Builder => $query->whereNotIn('id', $idsToKeep))
@@ -59,7 +60,7 @@ final class PrunePasswordHistoryAction
                     return;
                 }
 
-                DB::table('password_policy_password_histories')
+                DB::table(TableName::resolve('password_policy_password_histories'))
                     ->whereIn('id', $idsToPrune->all())
                     ->delete();
             });

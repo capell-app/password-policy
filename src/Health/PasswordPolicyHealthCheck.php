@@ -7,6 +7,7 @@ namespace Capell\PasswordPolicy\Health;
 use Capell\Core\Contracts\Extensions\ChecksExtensionHealth;
 use Capell\Core\Data\Diagnostics\DoctorCheckResultData;
 use Capell\Core\Support\Database\RuntimeSchemaState;
+use Capell\Core\Support\TableName;
 use Capell\PasswordPolicy\Actions\BuildPasswordSecurityPostureReportAction;
 use Capell\PasswordPolicy\Data\PasswordSecurityPostureReportData;
 use Capell\PasswordPolicy\Data\ResolvedPasswordPolicySettingsData;
@@ -104,7 +105,7 @@ final class PasswordPolicyHealthCheck implements ChecksExtensionHealth
     public function passwordHistoryTableCheck(): DoctorCheckResultData
     {
         $settings = $this->settings();
-        $tableInstalled = resolve(RuntimeSchemaState::class)->hasTable('password_policy_password_histories');
+        $tableInstalled = resolve(RuntimeSchemaState::class)->hasTable(TableName::resolve('password_policy_password_histories'));
         $satisfied = ! $settings->passwordHistoryEnabled || $tableInstalled;
 
         return new DoctorCheckResultData(

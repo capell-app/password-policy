@@ -25,7 +25,9 @@
         "conflicts": []
     },
     "providers": {
-        "metadata": [],
+        "metadata": [
+            "Capell\\PasswordPolicy\\Providers\\MigrationMetadataServiceProvider"
+        ],
         "install": [
             "Capell\\PasswordPolicy\\Providers\\PasswordPolicyServiceProvider"
         ],
@@ -108,7 +110,7 @@
         "sendExpiryWarnings": "capell:password-policy:send-expiry-warnings"
     },
     "settings": ["Capell\\PasswordPolicy\\Settings\\PasswordPolicySettings"],
-    "permissions": [],
+    "permissions": ["View:PasswordPolicySettingsPage"],
     "capabilities": [
         "password-policy",
         "password-policy-admin",
@@ -145,8 +147,8 @@
             "clients": []
         },
         "adminSurface": {
-            "authorization": "panel-auth",
-            "permissions": []
+            "authorization": "permissions",
+            "permissions": ["View:PasswordPolicySettingsPage"]
         }
     },
     "performance": {
@@ -178,6 +180,22 @@
     },
     "marketplace": {
         "summary": "Enforce admin password expiry, forced resets, reuse history, and breach (HIBP) checks across your Capell panels, configured from one settings screen, no code.",
+        "problem": "Our administrators need to ensure accounts change expired or reused passwords.",
+        "outcome": "Our Capell accounts follow a configured password policy.",
+        "faq": [
+            {
+                "question": "When a password expires, what happens?",
+                "answer": "Users are directed through the forced-change screen when their password has expired."
+            },
+            {
+                "question": "Can an administrator require a password change?",
+                "answer": "Admins can require a user to change their password."
+            },
+            {
+                "question": "Is password reuse restricted?",
+                "answer": "The package provides configurable password reuse-history checks."
+            }
+        ],
         "screenshots": [
             {
                 "path": "docs/assets/marketplace/extension-card.jpg",

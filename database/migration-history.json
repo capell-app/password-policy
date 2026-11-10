@@ -1,0 +1,13 @@
+{
+    "create_password_policy_password_histories_table": {
+        "names": [
+            "2026_05_05_000002_create_password_policy_password_histories_table",
+            "2026_05_10_190863_02_create_password_policy_password_histories_table"
+        ],
+        "sha256": [
+            "1b1e868e0d9b1e29e72bf1f255198ad0fd8811646c2f56099c978f9523464171",
+            "3117d91129a61d578ba5066b60238d0cbbfc954fbad9066e5bbc4921c2d997f3",
+            "d2e8b90e6bade10877877ac8c04b2f4e42849da04b331948910849c30ac500b1"
+        ]
+    }
+}

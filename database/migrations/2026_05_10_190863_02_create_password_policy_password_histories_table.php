@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Support\TableName;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -10,13 +11,13 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (! Schema::hasTable('users') || Schema::hasTable('password_policy_password_histories')) {
+        if (! Schema::hasTable('users') || TableName::existsAndIsOwned('password_policy_password_histories', basename(__FILE__, '.php'))) {
             return;
         }
 
-        Schema::create('password_policy_password_histories', function (Blueprint $table): void {
+        Schema::create(TableName::resolve('password_policy_password_histories'), function (Blueprint $table): void {
             $table->id();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignUserId('user_id')->constrained('users')->cascadeOnDelete();
             $table->string('password');
             $table->timestamps();
         });
@@ -24,6 +25,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('password_policy_password_histories');
+        Schema::dropIfExists(TableName::resolve('password_policy_password_histories'));
     }
 };

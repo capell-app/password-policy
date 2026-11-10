@@ -103,3 +103,10 @@ it('declares password policy storage required by health checks', function (): vo
     expect(data_get($manifest, 'database.requiredTables'))->toBe(['password_policy_password_histories'])
         ->and(data_get($manifest, 'database.requiredUserColumns'))->toBe(['password_changed_at', 'must_change_password']);
 });
+
+it('declares the permission required by the settings page', function (): void {
+    $manifest = passwordPolicyManifest();
+
+    expect(data_get($manifest, 'security.adminSurface.authorization'))->toBe('permissions')
+        ->and(data_get($manifest, 'security.adminSurface.permissions'))->toContain('View:PasswordPolicySettingsPage');
+});

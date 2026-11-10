@@ -11,6 +11,8 @@ use Capell\Admin\Data\Extensions\ExtensionManagementSurfaceData;
 use Capell\Admin\Facades\CapellAdmin;
 use Capell\Admin\Support\Bridges\AdminBridgeRegistrar;
 use Capell\Admin\Support\CapellAdminManager;
+use Capell\Core\Contracts\Security\SecurityInventoryContributor;
+use Capell\Core\Contracts\Security\SecurityWeaknessCheck;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\Core\Support\Settings\SettingsGroupMetadata;
 use Capell\PasswordPolicy\Bridges\PasswordPolicyAdminBridge;
@@ -24,6 +26,8 @@ use Capell\PasswordPolicy\Filament\Extenders\PasswordPolicyUserResourceBridge;
 use Capell\PasswordPolicy\Filament\Pages\ForcedPasswordChangePage;
 use Capell\PasswordPolicy\Filament\Pages\PasswordPolicySettingsPage;
 use Capell\PasswordPolicy\Filament\Settings\PasswordPolicySettingsSchema;
+use Capell\PasswordPolicy\Security\CompromisedPasswordChecksDisabledCheck;
+use Capell\PasswordPolicy\Security\PasswordPolicySecurityInventoryContributor;
 use Capell\PasswordPolicy\Settings\PasswordPolicySettings;
 use Filament\Support\Icons\Heroicon;
 use Override;
@@ -75,6 +79,9 @@ final class PasswordPolicyServiceProvider extends AbstractPackageServiceProvider
     #[Override]
     protected function bootInstalledRuntime(): void
     {
+        $this->app->tag([PasswordPolicySecurityInventoryContributor::class], SecurityInventoryContributor::TAG);
+        $this->app->tag([CompromisedPasswordChecksDisabledCheck::class], SecurityWeaknessCheck::TAG);
+
         $this
             ->registerSettingsWhenRegistryIsReady()
             ->registerConfigSettings()

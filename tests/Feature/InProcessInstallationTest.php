@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\PasswordPolicy\Tests\Feature;
 
+use Capell\Admin\Support\AdminRouteProvenance;
 use Capell\Core\Actions\RuntimeRefresh\RefreshInstalledPackageRuntimeAction;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Settings\SettingsSchemaRegistry;
@@ -85,9 +86,12 @@ final class InProcessInstallationTest extends PasswordPolicyTestCase
 
         throw_if($dashboard === null, RuntimeException::class, 'Expected the admin dashboard route.');
 
-        Route::get('/admin/password-policy-retained-action', static fn (): string => Livewire::mount('password-policy-retained-action'))
-            ->middleware($dashboard->gatherMiddleware())
-            ->name('filament.admin.password-policy-retained-action');
+        // Attribute the route to the admin panel the way extension code must, so the runtime guard serves it
+        // with the panel's whole stack instead of refusing it as an unattributed route running admin code.
+        AdminRouteProvenance::entrypoint(static function (): void {
+            Route::get('/password-policy-retained-action', static fn (): string => Livewire::mount('password-policy-retained-action'))
+                ->name('filament.admin.password-policy-retained-action');
+        });
 
         $page = $this->get('/admin/password-policy-retained-action')->assertOk();
         $snapshot = $this->snapshotFrom((string) $page->getContent(), 'password-policy-retained-action');

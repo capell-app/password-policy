@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\PasswordPolicy\Rules;
 
 use Capell\Core\Support\Database\RuntimeSchemaState;
+use Capell\Core\Support\TableName;
 use Capell\PasswordPolicy\Data\ResolvedPasswordPolicySettingsData;
 use Capell\PasswordPolicy\Support\PasswordPolicySettingsResolver;
 use Closure;
@@ -119,8 +120,8 @@ final class PasswordPolicyRule implements ValidationRule
         $currentPasswordHash = $this->user->getAttribute('password');
         $passwordHashes = collect(is_string($currentPasswordHash) ? [$currentPasswordHash] : []);
 
-        if (resolve(RuntimeSchemaState::class)->hasTable('password_policy_password_histories')) {
-            $historyHashes = DB::table('password_policy_password_histories')
+        if (resolve(RuntimeSchemaState::class)->hasTable(TableName::resolve('password_policy_password_histories'))) {
+            $historyHashes = DB::table(TableName::resolve('password_policy_password_histories'))
                 ->where('user_id', $this->user->getKey())
                 ->latest('id')
                 ->limit(max(1, $settings->passwordHistoryCount))

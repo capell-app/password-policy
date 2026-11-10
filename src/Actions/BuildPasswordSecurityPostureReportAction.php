@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\PasswordPolicy\Actions;
 
 use Capell\Core\Support\Database\RuntimeSchemaState;
+use Capell\Core\Support\TableName;
 use Capell\PasswordPolicy\Data\PasswordSecurityPostureReportData;
 use Capell\PasswordPolicy\Filament\Pages\ForcedPasswordChangePage;
 use Capell\PasswordPolicy\Settings\PasswordPolicySettings;
@@ -29,7 +30,7 @@ final class BuildPasswordSecurityPostureReportAction
             passwordHistoryEnabled: $settings->password_history_enabled,
             compromisedPasswordChecksEnabled: $settings->compromised_password_checks_enabled,
             userColumnsInstalled: $this->userColumnsInstalled(),
-            historyTableInstalled: resolve(RuntimeSchemaState::class)->hasTable('password_policy_password_histories'),
+            historyTableInstalled: resolve(RuntimeSchemaState::class)->hasTable(TableName::resolve('password_policy_password_histories')),
             forcedChangeUrls: $this->forcedChangeUrls($panelIds),
         );
     }
