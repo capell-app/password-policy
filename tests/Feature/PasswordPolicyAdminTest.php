@@ -503,3 +503,69 @@ it('does not promote mock password policy captures as marketplace screenshots', 
         expect(is_file(__DIR__ . '/../../' . $path))->toBeTrue();
     }
 });
+
+it('fills the NIST recommendations into the settings form without saving them', function (): void {
+    $settings = PasswordPolicySettings::instance();
+    $settings->minimum_password_length = 10;
+    $settings->require_symbols = true;
+    $settings->password_expiry_enabled = true;
+    $settings->save();
+
+    Livewire::test(PasswordPolicySettingsPage::class)
+        ->callAction('apply_nist_recommendations')
+        ->assertNotified(__('capell-password-policy::settings.apply_nist_applied'))
+        ->assertSchemaStateSet(PasswordPolicySettingsPage::NIST_RECOMMENDATIONS);
+
+    expect(PasswordPolicySettings::instance()->minimum_password_length)->toBe(10);
+
+    Livewire::test(PasswordPolicySettingsPage::class)
+        ->callAction('apply_nist_recommendations')
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $saved = PasswordPolicySettings::instance();
+
+    expect($saved->minimum_password_length)->toBe(15)
+        ->and($saved->require_symbols)->toBeFalse()
+        ->and($saved->password_expiry_enabled)->toBeFalse()
+        ->and($saved->block_context_words)->toBeTrue();
+});
+
+it('requires a password change for everyone holding a role from the settings page', function (): void {
+    $settings = PasswordPolicySettings::instance();
+    $settings->force_change_enabled = true;
+    $settings->save();
+
+    $role = Role::create(['name' => 'contributor', 'guard_name' => 'web']);
+    $member = UserFactory::new()->create(['must_change_password' => false]);
+    $other = UserFactory::new()->create(['must_change_password' => false]);
+    $member->assignRole($role);
+
+    Livewire::test(PasswordPolicySettingsPage::class)
+        ->callAction('require_change_for_audience', data: ['role' => 'contributor'])
+        ->assertHasNoActionErrors()
+        ->assertNotified(__('capell-password-policy::settings.require_change_for_audience_done', ['marked' => 1, 'skipped' => 0]));
+
+    expect((bool) $member->refresh()->getAttribute('must_change_password'))->toBeTrue()
+        ->and((bool) $other->refresh()->getAttribute('must_change_password'))->toBeFalse();
+});
+
+it('hides the group require-change action until force change is enabled', function (): void {
+    Livewire::test(PasswordPolicySettingsPage::class)
+        ->assertActionHidden('require_change_for_audience')
+        ->assertActionVisible('apply_nist_recommendations');
+});
+
+it('shows the policy strength meter under the new password on the forced change page', function (): void {
+    $settings = PasswordPolicySettings::instance();
+    $settings->force_change_enabled = true;
+    $settings->minimum_password_length = 13;
+    $settings->save();
+
+    MarkUserForPasswordChangeAction::run(auth()->user());
+
+    Livewire::test(ForcedPasswordChangePage::class)
+        ->assertSuccessful()
+        ->assertSee(__('capell-password-policy::strength.requirement_min', ['min' => 13]))
+        ->assertSeeHtml('data-capell-password-policy-input="new"');
+});

@@ -1,0 +1,98 @@
+[
+    {
+        "claim": "On one settings page you choose the rules that staff passwords for the Capell admin must meet.",
+        "evidence": [
+            "src/Filament/Pages/PasswordPolicySettingsPage.php",
+            "src/Filament/Settings/PasswordPolicySettingsSchema.php",
+            "src/Settings/PasswordPolicySettings.php"
+        ]
+    },
+    {
+        "claim": "You set a minimum length of 8 characters or more, and can ask for mixed case, numbers and symbols.",
+        "evidence": [
+            "src/Filament/Settings/PasswordPolicySettingsSchema.php",
+            "src/Rules/PasswordPolicyRule.php",
+            "database/settings/2026_06_04_000001_01_add_password_complexity_settings.php"
+        ]
+    },
+    {
+        "claim": "Leaked passwords are refused from the start, using a check that needs your server to reach the internet and is skipped if it can't.",
+        "evidence": [
+            "database/settings/2026_05_10_190864_01_create_password_policy_settings.php",
+            "src/Rules/PasswordPolicyRule.php",
+            "resources/lang/en/settings.php"
+        ]
+    },
+    {
+        "claim": "You can also block reuse of recent passwords.",
+        "evidence": [
+            "src/Rules/PasswordPolicyRule.php",
+            "src/Actions/RecordPasswordHistoryAction.php",
+            "database/migrations/2026_05_10_190863_02_create_password_policy_password_histories_table.php"
+        ]
+    },
+    {
+        "claim": "The rules apply to passwords set on the Users screen and the change-password screen, including one an administrator sets for someone else, which counts as a fresh change.",
+        "evidence": [
+            "src/Filament/Extenders/PasswordPolicyUserResourceBridge.php",
+            "src/Filament/Pages/ForcedPasswordChangePage.php",
+            "src/Actions/UpdatePasswordAction.php",
+            "src/Actions/ValidatePasswordChangeAction.php"
+        ]
+    },
+    {
+        "claim": "The admin sign-in and password reset are not covered, and passwords that already exist are never re-checked.",
+        "evidence": [
+            "src/Filament/Extenders/PasswordPolicyPanelExtender.php",
+            "src/Filament/Extenders/PasswordPolicyUserResourceBridge.php",
+            "src/Actions/EvaluatePasswordPolicyAction.php"
+        ]
+    },
+    {
+        "claim": "Passwords can also expire after a number of days.",
+        "evidence": [
+            "src/Filament/Settings/PasswordPolicySettingsSchema.php",
+            "src/Actions/EvaluatePasswordPolicyAction.php"
+        ]
+    },
+    {
+        "claim": "Existing accounts count from the day you install Password Policy, and staff are sent to the change screen from the next admin page they open.",
+        "evidence": [
+            "database/migrations/2026_05_10_190863_01_add_password_policy_columns_to_users_table.php",
+            "src/Filament/Extenders/PasswordPolicyPanelExtender.php",
+            "src/Http/Middleware/EnsurePasswordPolicyCompliance.php"
+        ]
+    },
+    {
+        "claim": "Warning emails before expiry need working mail and background jobs running on your server.",
+        "evidence": [
+            "src/Providers/PasswordPolicyServiceProvider.php",
+            "src/Console/Commands/SendExpiryWarningsCommand.php",
+            "src/Actions/SendPasswordExpiryWarningNotificationsAction.php",
+            "src/Notifications/PasswordExpiryWarningNotification.php"
+        ]
+    },
+    {
+        "claim": "To force a change, turn on the forced-change setting, then use Require password change on one or several users.",
+        "evidence": [
+            "src/Filament/Settings/PasswordPolicySettingsSchema.php",
+            "src/Filament/Extenders/PasswordPolicyUserResourceBridge.php",
+            "src/Actions/EvaluatePasswordPolicyAction.php",
+            "resources/lang/en/users.php"
+        ]
+    },
+    {
+        "claim": "There they must give their current password, and wrong guesses are limited to five every 15 minutes.",
+        "evidence": [
+            "src/Filament/Pages/ForcedPasswordChangePage.php",
+            "src/Actions/ValidatePasswordChangeAction.php"
+        ]
+    },
+    {
+        "claim": "The Users table marks them in a must-change column, with filters for who must change and who has expired.",
+        "evidence": [
+            "src/Filament/Extenders/PasswordPolicyUserResourceBridge.php",
+            "resources/lang/en/users.php"
+        ]
+    }
+]

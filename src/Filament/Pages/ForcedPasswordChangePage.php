@@ -10,6 +10,7 @@ use Capell\PasswordPolicy\Actions\EvaluatePasswordPolicyAction;
 use Capell\PasswordPolicy\Actions\UpdatePasswordAction;
 use Capell\PasswordPolicy\Data\PasswordChangeData;
 use Capell\PasswordPolicy\Providers\PasswordPolicyServiceProvider;
+use Capell\PasswordPolicy\View\Components\PasswordStrengthMeter;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
@@ -21,7 +22,9 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\HtmlString;
 use Livewire\Features\SupportRedirects\Redirector;
 use Override;
 
@@ -88,7 +91,11 @@ class ForcedPasswordChangePage extends Page implements HasForms
                     ->label(__('capell-password-policy::password_change.password'))
                     ->password()
                     ->required()
-                    ->autocomplete('new-password'),
+                    ->autocomplete('new-password')
+                    ->extraInputAttributes(['data-capell-password-policy-input' => 'new'])
+                    ->belowContent(static fn (): Htmlable => new HtmlString(Blade::renderComponent(
+                        new PasswordStrengthMeter(input: '[data-capell-password-policy-input=new]'),
+                    ))),
                 TextInput::make('password_confirmation')
                     ->label(__('capell-password-policy::password_change.password_confirmation'))
                     ->password()

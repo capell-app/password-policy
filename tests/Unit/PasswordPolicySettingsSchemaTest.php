@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Capell\Admin\Enums\NavigationGroupEnum;
 use Capell\Core\Database\Factories\UserFactory;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Settings\SettingsSchemaRegistry;
@@ -48,6 +49,8 @@ it('adds translated helper text to password policy controls', function (): void 
         'password_expiry_warning_days' => __('capell-password-policy::settings.password_expiry_warning_days_helper'),
         'force_change_enabled' => __('capell-password-policy::settings.force_change_enabled_helper'),
         'minimum_password_length' => __('capell-password-policy::settings.minimum_password_length_helper'),
+        'maximum_password_length' => __('capell-password-policy::settings.maximum_password_length_helper'),
+        'block_context_words' => __('capell-password-policy::settings.block_context_words_helper'),
         'require_mixed_case' => __('capell-password-policy::settings.require_mixed_case_helper'),
         'require_numbers' => __('capell-password-policy::settings.require_numbers_helper'),
         'require_symbols' => __('capell-password-policy::settings.require_symbols_helper'),
@@ -95,9 +98,11 @@ it('builds settings schema controls and exposes package metadata', function (): 
     expect($firstGridComponents[0])->toBeInstanceOf(Toggle::class)
         ->and($firstGridComponents[1])->toBeInstanceOf(TextInput::class)
         ->and($thirdGridComponents[0])->toBeInstanceOf(TextInput::class)
-        ->and($thirdGridComponents[1])->toBeInstanceOf(Toggle::class)
+        ->and($thirdGridComponents[1])->toBeInstanceOf(TextInput::class)
         ->and($thirdGridComponents[2])->toBeInstanceOf(Toggle::class)
         ->and($thirdGridComponents[3])->toBeInstanceOf(Toggle::class)
+        ->and($thirdGridComponents[4])->toBeInstanceOf(Toggle::class)
+        ->and($thirdGridComponents[5])->toBeInstanceOf(Toggle::class)
         ->and($fourthGridComponents[0])->toBeInstanceOf(Toggle::class)
         ->and($fourthGridComponents[1])->toBeInstanceOf(Toggle::class)
         ->and($fourthGridComponents[2])->toBeInstanceOf(TextInput::class);
@@ -303,7 +308,7 @@ it('exposes password policy settings page labels and form schema', function (): 
     $schema = $page->form(Schema::make());
 
     expect(PasswordPolicySettingsPage::getNavigationLabel())->toBeString()
-        ->and(PasswordPolicySettingsPage::getNavigationGroup())->toBeString()
+        ->and(PasswordPolicySettingsPage::getNavigationGroup())->toBe(NavigationGroupEnum::Users)
         ->and($page->getTitle())->toBeString()
         ->and($schema)->toBeInstanceOf(Schema::class);
 });

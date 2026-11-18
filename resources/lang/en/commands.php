@@ -10,7 +10,8 @@ return [
     'positive_integer_required' => 'Options must be positive integers.',
     'prune_history_complete' => 'Matched :count old password history rows.',
     'require_change_complete' => 'Matched :count users for password change.',
-    'require_change_scope_required' => 'Pass exactly one of --user-id or --all.',
+    'require_change_sites_unsupported' => 'The --site option needs Spatie permission teams, because site membership is a role on that site. Use --role instead.',
+    'require_change_scope_required' => 'Pass exactly one scope: --user-id, --all, or --role and/or --site.',
     'require_change_unavailable' => 'Forced password-change column is not installed.',
     'send_expiry_warnings_complete' => 'Sent :count password expiry warning notifications.',
 ];

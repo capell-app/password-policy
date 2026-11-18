@@ -1,6 +1,6 @@
 {
     "name": "capell-app/password-policy",
-    "description": "Enforce admin password expiry, forced resets, reuse history, and breach (HIBP) checks across your Capell panels — configured from one settings screen, no code.",
+    "description": "Password strength, reuse, expiry and forced-change rules for the Capell admin Users and change-password screens.",
     "type": "library",
     "license": "proprietary",
     "autoload": {
@@ -26,11 +26,14 @@
     "require": {
         "php": "^8.4",
         "capell-app/admin": "^1.0.72",
-        "capell-app/core": "^1.0.76",
+        "capell-app/core": "^1.0.78",
         "laravel/framework": "^12.61.1|^13.12.0",
         "lorisleiva/laravel-actions": "^2.8",
         "spatie/laravel-data": "^4.5",
         "spatie/laravel-package-tools": "^1.14.1"
+    },
+    "conflict": {
+        "capell-app/privacy-center": "<1.1.10"
     },
     "require-dev": {
         "orchestra/testbench": "^9.15|^10.8|^11.0",

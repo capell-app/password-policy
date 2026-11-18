@@ -6,17 +6,18 @@ namespace Capell\PasswordPolicy\Console\Commands;
 
 use Capell\Core\Support\Database\RuntimeSchemaState;
 use Capell\PasswordPolicy\Actions\MarkUserForPasswordChangeAction;
+use Capell\PasswordPolicy\Actions\RequirePasswordChangeForAudienceAction;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
-use Illuminate\Database\Eloquent\Model;
-use RuntimeException;
 
 final class RequirePasswordChangeCommand extends Command
 {
     protected $signature = 'capell:password-policy:require-change
         {--user-id= : Mark one user by ID}
         {--all : Mark every user}
+        {--role= : Mark every user who holds this role}
+        {--site= : Mark every user with a role on this site ID}
         {--dry-run : Report matching users without marking them}';
 
     protected $description = 'Mark users as requiring a password change.';
@@ -25,9 +26,19 @@ final class RequirePasswordChangeCommand extends Command
     {
         $userId = $this->positiveIntegerOption('user-id');
         $all = (bool) $this->option('all');
+        $role = $this->stringOption('role');
+        $siteId = $this->positiveIntegerOption('site');
+        $audience = $role !== null || $siteId !== null;
+        $scopes = count(array_filter([$userId !== null, $all, $audience]));
 
-        if ($userId === 0 || (! $all && $userId === null) || ($all && $userId !== null)) {
+        if ($userId === 0 || $siteId === 0 || $scopes !== 1) {
             $this->components->error((string) __('capell-password-policy::commands.require_change_scope_required'));
+
+            return self::FAILURE;
+        }
+
+        if ($siteId !== null && ! RequirePasswordChangeForAudienceAction::sitesAreSupported()) {
+            $this->components->error((string) __('capell-password-policy::commands.require_change_sites_unsupported'));
 
             return self::FAILURE;
         }
@@ -39,20 +50,24 @@ final class RequirePasswordChangeCommand extends Command
         }
 
         $dryRun = (bool) $this->option('dry-run');
-        $marked = 0;
-        $query = $this->userModel()::query()
-            ->when($userId !== null, static fn (Builder $query): Builder => $query->whereKey($userId))
-            ->orderBy('id');
 
-        $query->chunkById(100, function (EloquentCollection $users) use ($dryRun, &$marked): void {
-            foreach ($users as $user) {
-                $marked++;
+        if ($audience) {
+            $marked = RequirePasswordChangeForAudienceAction::run($role, $siteId, $dryRun)['marked'];
+        } else {
+            $marked = 0;
+            RequirePasswordChangeForAudienceAction::userModel()::query()
+                ->when($userId !== null, static fn (Builder $query): Builder => $query->whereKey($userId))
+                ->orderBy('id')
+                ->chunkById(100, function (EloquentCollection $users) use ($dryRun, &$marked): void {
+                    foreach ($users as $user) {
+                        $marked++;
 
-                if (! $dryRun) {
-                    MarkUserForPasswordChangeAction::run($user);
-                }
-            }
-        });
+                        if (! $dryRun) {
+                            MarkUserForPasswordChangeAction::run($user);
+                        }
+                    }
+                });
+        }
 
         $this->components->info((string) __('capell-password-policy::commands.require_change_complete', [
             'count' => $marked,
@@ -61,18 +76,11 @@ final class RequirePasswordChangeCommand extends Command
         return self::SUCCESS;
     }
 
-    /**
-     * @return class-string<Model>
-     */
-    private function userModel(): string
+    private function stringOption(string $name): ?string
     {
-        $configured = config('auth.providers.users.model');
+        $option = $this->option($name);
 
-        if (is_string($configured) && is_subclass_of($configured, Model::class)) {
-            return $configured;
-        }
-
-        throw new RuntimeException('Password Policy commands require a configured Eloquent users provider model.');
+        return is_string($option) && trim($option) !== '' ? trim($option) : null;
     }
 
     private function positiveIntegerOption(string $name): ?int

@@ -21,7 +21,12 @@ return new class extends SettingsMigration
         }
 
         if (! $this->migrator->exists('password_policy.compromised_password_checks_enabled')) {
-            $this->migrator->add('password_policy.compromised_password_checks_enabled', false);
+            $this->migrator->add('password_policy.compromised_password_checks_enabled', true);
+        }
+
+        // New installs block passwords built from the account's own name, email or the site name (NIST SP 800-63B).
+        if (! $this->migrator->exists('password_policy.block_context_words')) {
+            $this->migrator->add('password_policy.block_context_words', true);
         }
 
         if (! $this->migrator->exists('password_policy.password_history_enabled')) {

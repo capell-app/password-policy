@@ -6,10 +6,10 @@ Developer reference for `capell-app/password-policy`. Start with the [README](..
 
 ## Package Details
 
-Password Policy is an **Available**, **Schema-owning** Capell package in the **Capell Security & Compliance** product group. It ships as `capell-app/password-policy` and extends these surfaces: admin, console.
+Password Policy is an **Available** Capell package in the **Capell Security & Compliance** product group. It ships as `capell-app/password-policy` and extends these surfaces: admin, console.
 
 - Status: Available
-- Tier: premium
+- Tier: paid
 - Bundle: security-compliance
 - Composer package: `capell-app/password-policy`
 - Namespace: `Capell\PasswordPolicy`
@@ -37,6 +37,7 @@ Password Policy is an **Available**, **Schema-owning** Capell package in the **C
 - `packages/password-policy/database/settings/2026_05_10_190864_01_create_password_policy_settings.php`
 - `packages/password-policy/database/settings/2026_06_04_000001_01_add_password_complexity_settings.php`
 - `packages/password-policy/database/settings/2026_06_16_000001_01_add_password_expiry_warning_settings.php`
+- `packages/password-policy/database/settings/2026_11_16_000001_01_add_nist_password_settings.php`
 
 ### Settings classes
 
@@ -58,12 +59,17 @@ Password Policy is an **Available**, **Schema-owning** Capell package in the **C
 
 ### Actions
 
+- `BuildPasswordHistoryPrivacyExportAction`
 - `BuildPasswordSecurityPostureReportAction`
+- `ErasePasswordHistoryAction`
 - `EvaluatePasswordPolicyAction`
 - `MarkUserForPasswordChangeAction`
 - `NotifyPasswordPolicyLifecycleEventAction`
 - `PrunePasswordHistoryAction`
 - `RecordPasswordHistoryAction`
+- `RequirePasswordChangeForAudienceAction`
+- `RevokeOtherSessionsAction`
+- `RotateRememberTokenAction`
 - `SendPasswordExpiryWarningNotificationsAction`
 - `UpdatePasswordAction`
 - `ValidatePasswordChangeAction`
@@ -106,6 +112,7 @@ Password Policy is an **Available**, **Schema-owning** Capell package in the **C
 ### Blade views
 
 - `packages/password-policy/resources/views/filament/pages/forced-password-change.blade.php`
+- `packages/password-policy/resources/views/password-strength-meter.blade.php`
 
 
 ## Data Model

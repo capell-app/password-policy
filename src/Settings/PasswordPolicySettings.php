@@ -24,6 +24,10 @@ class PasswordPolicySettings extends Settings implements SettingsContract, Setti
 
     public int $minimum_password_length;
 
+    public int $maximum_password_length;
+
+    public bool $block_context_words;
+
     public bool $require_mixed_case;
 
     public bool $require_numbers;

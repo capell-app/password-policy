@@ -4,11 +4,11 @@
     "scenarios": {
         "default": {
             "source": {
-                "ref": "c92ce184be4d91c372f35ca125ea25f6c1308599",
-                "commit": "c92ce184be4d91c372f35ca125ea25f6c1308599",
+                "ref": "HEAD",
+                "commit": "af0ecda684242b58ac45884df2cc36ebfba72b6c",
                 "providers": {
                     "Providers/MigrationMetadataServiceProvider.php": "a3a00f3ea74d51fdade7c04dd9e817997c66dcf23f94bdd2dd0e65cf3e661355",
-                    "Providers/PasswordPolicyServiceProvider.php": "96cb61da934572ab0f69ed938c83604acf2b32dcaa277b9b8d69c1b17ae4b237"
+                    "Providers/PasswordPolicyServiceProvider.php": "204c00e801aca45907ad71ad4db13ccff63b42648b5503a6aa5826fd2ffc57d6"
                 },
                 "configure": null
             },
@@ -65,6 +65,9 @@
                         "shared": true
                     }
                 },
+                "blade-namespaces": {
+                    "capell-password-policy": "Capell\\PasswordPolicy\\View\\Components"
+                },
                 "commands": {
                     "capell:password-policy:doctor": "Capell\\PasswordPolicy\\Console\\Commands\\PasswordPolicyDoctorCommand",
                     "capell:password-policy:expire-stale": "Capell\\PasswordPolicy\\Console\\Commands\\ExpireStalePasswordsCommand",
@@ -74,11 +77,13 @@
                 },
                 "config-defaults": {
                     "capell-password-policy.php": {
+                        "apply_as_default_password_rule": "<secret>",
                         "enabled": true
                     }
                 },
                 "config-keys": [
                     "capell-password-policy",
+                    "capell-password-policy.apply_as_default_password_rule",
                     "capell-password-policy.enabled"
                 ],
                 "config-values": {
@@ -344,7 +349,7 @@
                                     "group": "password_policy",
                                     "icon": "o-key",
                                     "label": "capell-password-policy::settings.title",
-                                    "navigationGroup": "capell-admin::navigation.group_system",
+                                    "navigationGroup": "settings",
                                     "navigationSort": 93,
                                     "packageName": "capell-app/password-policy"
                                 }
@@ -430,12 +435,34 @@
                         }
                     ]
                 ],
+                "schedule": [
+                    [
+                        "'<php>' 'artisan' capell:password-policy:send-expiry-warnings",
+                        "0 0 * * *",
+                        null,
+                        true,
+                        null
+                    ],
+                    [
+                        "'<php>' 'artisan' capell:password-policy:expire-stale",
+                        "0 0 * * *",
+                        null,
+                        true,
+                        null
+                    ]
+                ],
                 "tagged-consumers": {
                     "capell.admin.panel_extenders": [
                         "Capell\\PasswordPolicy\\Filament\\Extenders\\PasswordPolicyPanelExtender"
                     ],
                     "capell.admin.user_resource_bridges": [
                         "Capell\\PasswordPolicy\\Filament\\Extenders\\PasswordPolicyUserResourceBridge"
+                    ],
+                    "capell.privacy.subject-eraser": [
+                        "Capell\\PasswordPolicy\\Support\\Privacy\\PasswordPolicyPrivacyContributor"
+                    ],
+                    "capell.privacy.subject-exporter": [
+                        "Capell\\PasswordPolicy\\Support\\Privacy\\PasswordPolicyPrivacyContributor"
                     ],
                     "capell.security.inventory_contributor": [
                         "Capell\\PasswordPolicy\\Security\\PasswordPolicySecurityInventoryContributor"
@@ -451,6 +478,12 @@
                     "capell.admin.user_resource_bridges": [
                         "Capell\\PasswordPolicy\\Filament\\Extenders\\PasswordPolicyUserResourceBridge"
                     ],
+                    "capell.privacy.subject-eraser": [
+                        "Capell\\PasswordPolicy\\Support\\Privacy\\PasswordPolicyPrivacyContributor"
+                    ],
+                    "capell.privacy.subject-exporter": [
+                        "Capell\\PasswordPolicy\\Support\\Privacy\\PasswordPolicyPrivacyContributor"
+                    ],
                     "capell.security.inventory_contributor": [
                         "Capell\\PasswordPolicy\\Security\\PasswordPolicySecurityInventoryContributor"
                     ],
@@ -463,6 +496,9 @@
                 }
             },
             "uninstalledSurfaces": {
+                "blade-namespaces": {
+                    "capell-password-policy": "Capell\\PasswordPolicy\\View\\Components"
+                },
                 "commands": {
                     "capell:password-policy:doctor": "Capell\\PasswordPolicy\\Console\\Commands\\PasswordPolicyDoctorCommand",
                     "capell:password-policy:expire-stale": "Capell\\PasswordPolicy\\Console\\Commands\\ExpireStalePasswordsCommand",
@@ -472,11 +508,13 @@
                 },
                 "config-defaults": {
                     "capell-password-policy.php": {
+                        "apply_as_default_password_rule": "<secret>",
                         "enabled": true
                     }
                 },
                 "config-keys": [
                     "capell-password-policy",
+                    "capell-password-policy.apply_as_default_password_rule",
                     "capell-password-policy.enabled"
                 ],
                 "config-values": {

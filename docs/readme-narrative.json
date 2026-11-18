@@ -1,22 +1,4 @@
 {
-    "whatThisPluginAdds": {
-        "text": "Password Policy adds configurable password strength, expiry, forced-change, reuse-history, and compromised-password checks for Capell accounts.",
-        "evidence": [
-            "src/Actions/EvaluatePasswordPolicyAction.php",
-            "src/Actions/ValidatePasswordChangeAction.php",
-            "src/Actions/RecordPasswordHistoryAction.php",
-            "tests/Unit/PasswordPolicyActionTest.php"
-        ]
-    },
-    "surfaceOutcome": {
-        "text": "Admins configure the policy and can require a user to change their password. Users are directed through the forced-change screen when they are flagged for a change or their password has expired.",
-        "evidence": [
-            "src/Filament/Pages/PasswordPolicySettingsPage.php",
-            "src/Filament/Pages/ForcedPasswordChangePage.php",
-            "src/Actions/MarkUserForPasswordChangeAction.php",
-            "tests/Feature/PasswordPolicyAdminTest.php"
-        ]
-    },
     "whyItMatters": {
         "developers": {
             "text": "Policy evaluation and password updates live in typed Actions, while middleware enforces the result consistently across admin requests.",
@@ -24,14 +6,6 @@
                 "src/Actions/EvaluatePasswordPolicyAction.php",
                 "src/Actions/UpdatePasswordAction.php",
                 "tests/Feature/EnsurePasswordPolicyComplianceMiddlewareTest.php"
-            ]
-        },
-        "teams": {
-            "text": "Operators can apply one account-password standard and identify users who need to update their credentials.",
-            "evidence": [
-                "docs/overview.admin.md",
-                "src/Actions/BuildPasswordSecurityPostureReportAction.php",
-                "src/Actions/SendPasswordExpiryWarningNotificationsAction.php"
             ]
         }
     }

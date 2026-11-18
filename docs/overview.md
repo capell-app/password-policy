@@ -2,6 +2,12 @@
 
 <!-- prettier-ignore-start -->
 
+On one settings page you choose the rules that staff passwords for the Capell admin must meet. You set a minimum length of 8 characters or more, and can ask for mixed case, numbers and symbols. Leaked passwords are refused from the start, using a check that needs your server to reach the internet and is skipped if it can't. You can also block reuse of recent passwords.
+
+The rules apply to passwords set on the Users screen and the change-password screen, including one an administrator sets for someone else, which counts as a fresh change. The admin sign-in and password reset are not covered, and passwords that already exist are never re-checked.
+
+Passwords can also expire after a number of days. Existing accounts count from the day you install Password Policy, and staff are sent to the change screen from the next admin page they open. There they must give their current password, and wrong guesses are limited to five every 15 minutes. Warning emails before expiry need working mail and background jobs running on your server. To force a change, turn on the forced-change setting, then use Require password change on one or several users. The Users table marks them in a must-change column, with filters for who must change and who has expired.
+
 ## What it does
 
 Password Policy applies shared password rules to Capell admin users. It can enforce length and complexity, reject compromised or recently used passwords, expire old passwords, warn users before expiry, and require selected users to change their password before continuing in the admin.
@@ -26,7 +32,9 @@ The package wires these checks into Capell's Filament user create/edit form and 
 
 ## Force changes and recover access
 
-Enable **Force password change** before marking users. Use the action on the Users table for normal administration, or `capell:password-policy:require-change --user-id=<id>` for one user. The `--all` option affects every user, so run it with `--dry-run` first and only use it during a planned rollout.
+Enable **Force password change** before marking users. Use the action on the Users table for normal administration, or `capell:password-policy:require-change --user-id=<id>` for one user. The `--all` option affects every user, so run it with `--dry-run` first and only use it during a planned rollout. To reach a group, use **Require a password change for a group** on the Password Policy settings page, or pass `--role=<name>`, `--site=<id>` or both. A site means everyone with a role on that site; global roles are not tied to a site, so name the role as well to include them.
+
+For a NIST SP 800-63B baseline, use **Use NIST recommendations** on the settings page. It fills in at least 15 characters, no uppercase, number or symbol rules, breach and name checks, and no automatic expiry, and changes nothing until you save.
 
 A successful change verifies the current password, applies the current policy, records the previous hash for history checks, clears the force-change flag and notification markers, and records the new change time. If users loop back to the change page, run `capell:password-policy:doctor` and check the user columns and settings migrations.
 

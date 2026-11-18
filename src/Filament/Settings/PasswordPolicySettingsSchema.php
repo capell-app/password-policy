@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\PasswordPolicy\Filament\Settings;
 
 use Capell\Admin\Filament\Contracts\HasSchema;
+use Capell\PasswordPolicy\Data\ResolvedPasswordPolicySettingsData;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Component;
@@ -60,6 +61,17 @@ class PasswordPolicySettingsSchema implements HasSchema
                         ->integer()
                         ->minValue(8)
                         ->required(),
+                    TextInput::make('maximum_password_length')
+                        ->label(__('capell-password-policy::settings.maximum_password_length'))
+                        ->helperText(__('capell-password-policy::settings.maximum_password_length_helper'))
+                        ->integer()
+                        ->minValue(ResolvedPasswordPolicySettingsData::MINIMUM_ALLOWED_MAXIMUM_LENGTH)
+                        ->maxValue(1024)
+                        ->gte('minimum_password_length')
+                        ->required(),
+                    Toggle::make('block_context_words')
+                        ->label(__('capell-password-policy::settings.block_context_words'))
+                        ->helperText(__('capell-password-policy::settings.block_context_words_helper')),
                     Toggle::make('require_mixed_case')
                         ->label(__('capell-password-policy::settings.require_mixed_case'))
                         ->helperText(__('capell-password-policy::settings.require_mixed_case_helper')),

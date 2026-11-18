@@ -2,27 +2,25 @@
 
 <!-- prettier-ignore-start -->
 
-## What It Does
+On one settings page you choose the rules that staff passwords for the Capell admin must meet. You set a minimum length of 8 characters or more, and can ask for mixed case, numbers and symbols. Leaked passwords are refused from the start, using a check that needs your server to reach the internet and is skipped if it can't. You can also block reuse of recent passwords.
 
-Password Policy adds configurable password strength, expiry, forced-change, reuse-history, and compromised-password checks for Capell accounts.
+The rules apply to passwords set on the Users screen and the change-password screen, including one an administrator sets for someone else, which counts as a fresh change. The admin sign-in and password reset are not covered, and passwords that already exist are never re-checked.
+
+Passwords can also expire after a number of days. Existing accounts count from the day you install Password Policy, and staff are sent to the change screen from the next admin page they open. There they must give their current password, and wrong guesses are limited to five every 15 minutes. Warning emails before expiry need working mail and background jobs running on your server. To force a change, turn on the forced-change setting, then use Require password change on one or several users. The Users table marks them in a must-change column, with filters for who must change and who has expired.
 
 - **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/extensions/password-policy).
 - **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/extensions/password-policy).
-- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.72`, `capell-app/core ^1.0.76`, `laravel/framework ^12.61.1|^13.12.0`, `lorisleiva/laravel-actions ^2.8`, `spatie/laravel-data ^4.5`, `spatie/laravel-package-tools ^1.14.1`.
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.72`, `capell-app/core ^1.0.78`, `laravel/framework ^12.61.1|^13.12.0`, `lorisleiva/laravel-actions ^2.8`, `spatie/laravel-data ^4.5`, `spatie/laravel-package-tools ^1.14.1`.
 - **Install:** `composer require capell-app/password-policy`.
-
-Admins configure the policy and can require a user to change their password. Users are directed through the forced-change screen when they are flagged for a change or their password has expired.
-
-## Who It Is For
-
-**For developers:** Policy evaluation and password updates live in typed Actions, while middleware enforces the result consistently across admin requests.
-
-**For teams:** Operators can apply one account-password standard and identify users who need to update their credentials.
 
 ## Quick Start
 
 1. Install the package: `composer require capell-app/password-policy`.
 2. Open the package admin surface at `/admin/password-policy/settings` and confirm Password Policy is available.
+
+## For Developers
+
+Policy evaluation and password updates live in typed Actions, while middleware enforces the result consistently across admin requests.
 
 ## Configure
 
@@ -32,7 +30,7 @@ Admins configure the policy and can require a user to change their password. Use
 
 ## Limits And Pitfalls
 
-- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.72`, `capell-app/core ^1.0.76`.
+- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.72`, `capell-app/core ^1.0.78`.
 - Run migrations before opening package resources or public routes.
 
 ## Screens And Workflow

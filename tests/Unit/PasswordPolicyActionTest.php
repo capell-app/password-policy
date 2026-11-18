@@ -2,8 +2,14 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Data\Privacy\PrivacySubject;
 use Capell\Core\Database\Factories\UserFactory;
+use Capell\Core\Enums\PrivacyErasureMode;
+use Capell\Core\Support\Privacy\PrivacySubjectRegistry;
+use Capell\Core\Support\TableName;
+use Capell\PasswordPolicy\Actions\BuildPasswordHistoryPrivacyExportAction;
 use Capell\PasswordPolicy\Actions\BuildPasswordSecurityPostureReportAction;
+use Capell\PasswordPolicy\Actions\ErasePasswordHistoryAction;
 use Capell\PasswordPolicy\Actions\EvaluatePasswordPolicyAction;
 use Capell\PasswordPolicy\Actions\PrunePasswordHistoryAction;
 use Capell\PasswordPolicy\Actions\SendPasswordExpiryWarningNotificationsAction;
@@ -13,10 +19,16 @@ use Capell\PasswordPolicy\Health\PasswordPolicyHealthCheck;
 use Capell\PasswordPolicy\Notifications\PasswordExpiryWarningNotification;
 use Capell\PasswordPolicy\Settings\PasswordPolicySettings;
 use Carbon\CarbonImmutable;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 uses()->group('password-policy');
@@ -392,3 +404,129 @@ function passwordPolicyStringAttribute(Model $model, string $attribute): string
 
     return $value;
 }
+
+it('throttles repeated wrong current passwords and clears the count on a correct one', function (): void {
+    RateLimiter::clear('capell-password-policy:current-password:users:1');
+    $user = UserFactory::new()->create(['password' => Hash::make('old-password')]);
+    $attempt = static fn (string $current): PasswordChangeData => new PasswordChangeData(
+        password: 'Brand-new-Passw0rd!x',
+        passwordConfirmation: 'Brand-new-Passw0rd!x',
+        currentPassword: $current,
+        requireCurrentPassword: true,
+    );
+
+    foreach (range(1, 5) as $_) {
+        expect(fn () => UpdatePasswordAction::run($user, $attempt('wrong')))
+            ->toThrow(ValidationException::class, __('capell-password-policy::validation.current_password'));
+    }
+
+    // The sixth attempt is refused even with the right password.
+    expect(fn () => UpdatePasswordAction::run($user, $attempt('old-password')))
+        ->toThrow(ValidationException::class, 'Too many incorrect current passwords');
+    expect(Hash::check('old-password', (string) $user->refresh()->password))->toBeTrue();
+
+    RateLimiter::clear('capell-password-policy:current-password:' . $user->getTable() . ':' . $user->id);
+    UpdatePasswordAction::run($user, $attempt('old-password'));
+    expect(Hash::check('Brand-new-Passw0rd!x', (string) $user->refresh()->password))->toBeTrue();
+});
+
+it('rotates the remember token and signs the user out of other sessions when the password changes', function (): void {
+    config()->set('session.driver', 'database');
+    Schema::create('sessions', function (Blueprint $table): void {
+        $table->string('id')->primary();
+        $table->foreignId('user_id')->nullable();
+        $table->longText('payload');
+        $table->integer('last_activity');
+    });
+    $user = UserFactory::new()->create(['password' => Hash::make('old-password'), 'remember_token' => 'old-remember-token']);
+    $other = UserFactory::new()->create();
+    foreach ([['a', $user->id], ['b', $user->id], ['c', $other->id]] as [$id, $owner]) {
+        DB::table('sessions')->insert(['id' => $id, 'user_id' => $owner, 'payload' => '', 'last_activity' => time()]);
+    }
+    session()->setId(str_repeat('a', 40));
+    DB::table('sessions')->insert(['id' => session()->getId(), 'user_id' => $user->id, 'payload' => '', 'last_activity' => time()]);
+
+    UpdatePasswordAction::run($user, new PasswordChangeData(password: 'Brand-new-Passw0rd!x', passwordConfirmation: 'Brand-new-Passw0rd!x', requireCurrentPassword: false));
+
+    $token = (string) $user->refresh()->getRememberToken();
+    expect($token)->not->toBe('old-remember-token')->and(strlen($token))->toBe(60)
+        ->and(DB::table('sessions')->where('user_id', $user->id)->pluck('id')->all())->toBe([session()->getId()])
+        ->and(DB::table('sessions')->where('user_id', $other->id)->count())->toBe(1);
+});
+
+it('erases the stored password history for a user', function (): void {
+    $settings = PasswordPolicySettings::instance();
+    $settings->password_history_enabled = true;
+    $settings->save();
+    $user = UserFactory::new()->create(['password' => Hash::make('old-password')]);
+    $other = UserFactory::new()->create(['password' => Hash::make('other-password')]);
+    $table = TableName::resolve('password_policy_password_histories');
+    foreach ([$user, $user, $other] as $owner) {
+        DB::table($table)->insert(['user_id' => $owner->id, 'password' => Hash::make(Str::random()), 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    expect(ErasePasswordHistoryAction::run($user))->toBe(2)
+        ->and(DB::table($table)->where('user_id', $user->id)->count())->toBe(0)
+        ->and(DB::table($table)->where('user_id', $other->id)->count())->toBe(1);
+});
+
+it('exports and erases password history through Core\'s privacy registry', function (): void {
+    $user = UserFactory::new()->create(['password' => Hash::make('old-password')]);
+    $other = UserFactory::new()->create(['password' => Hash::make('other-password')]);
+    $table = TableName::resolve('password_policy_password_histories');
+    $hash = Hash::make('previous-password');
+    foreach ([$user, $user, $other] as $owner) {
+        DB::table($table)->insert(['user_id' => $owner->id, 'password' => $hash, 'created_at' => '2026-01-02 03:04:05', 'updated_at' => now()]);
+    }
+    $registry = resolve(PrivacySubjectRegistry::class);
+    $subject = PrivacySubject::forModel($user);
+
+    $section = $registry->export($subject)['password-policy']->data;
+    $result = $registry->erase($subject, PrivacyErasureMode::Delete);
+
+    expect($section)->toBe(['previous_passwords_kept' => 2, 'recorded_at' => ['2026-01-02 03:04:05', '2026-01-02 03:04:05']])
+        ->and(json_encode($section))->not->toContain($hash)
+        ->and($result->failures)->toBe([])
+        ->and($result->receipts)->toHaveCount(1)
+        ->and($result->receipts[0]->contributor)->toBe('password-policy')
+        ->and($result->receipts[0]->mode)->toBe(PrivacyErasureMode::Delete)
+        ->and($result->receipts[0]->affectedRecords)->toBe(2)
+        ->and(DB::table($table)->where('user_id', $user->id)->count())->toBe(0)
+        ->and(DB::table($table)->where('user_id', $other->id)->count())->toBe(1)
+        ->and($registry->export($subject))->not->toHaveKey('password-policy');
+});
+
+it('exports when password history was recorded without ever exporting the hashes', function (): void {
+    $user = UserFactory::new()->create(['password' => Hash::make('old-password')]);
+    $other = UserFactory::new()->create(['password' => Hash::make('other-password')]);
+    $table = TableName::resolve('password_policy_password_histories');
+    $hash = Hash::make('previous-password');
+    DB::table($table)->insert(['user_id' => $user->id, 'password' => $hash, 'created_at' => '2026-01-02 03:04:05', 'updated_at' => now()]);
+    DB::table($table)->insert(['user_id' => $other->id, 'password' => Hash::make('x'), 'created_at' => now(), 'updated_at' => now()]);
+
+    $export = BuildPasswordHistoryPrivacyExportAction::run($user);
+
+    expect($export)->toBe(['previous_passwords_kept' => 1, 'recorded_at' => ['2026-01-02 03:04:05']])
+        ->and(json_encode($export))->not->toContain($hash)
+        ->and(BuildPasswordHistoryPrivacyExportAction::run(UserFactory::new()->create()))->toBe([]);
+});
+
+it('schedules the expiry commands daily on one server', function (): void {
+    $events = collect(resolve(Schedule::class)->events())
+        ->map(static fn (Event $event): string => (string) $event->command);
+
+    expect($events->contains(static fn (string $command): bool => str_contains($command, 'capell:password-policy:send-expiry-warnings')))->toBeTrue()
+        ->and($events->contains(static fn (string $command): bool => str_contains($command, 'capell:password-policy:expire-stale')))->toBeTrue();
+});
+
+it('turns breach checks on by default for a new install', function (): void {
+    expect($this->migratedCompromisedChecksDefault)->toBeTrue();
+});
+
+it('exports a missing password history timestamp as null', function (): void {
+    $user = UserFactory::new()->create();
+    DB::table(TableName::resolve('password_policy_password_histories'))->insert([
+        'user_id' => $user->id, 'password' => Hash::make('previous'), 'created_at' => null, 'updated_at' => null,
+    ]);
+    expect(BuildPasswordHistoryPrivacyExportAction::run($user))->toBe(['previous_passwords_kept' => 1, 'recorded_at' => [null]]);
+});

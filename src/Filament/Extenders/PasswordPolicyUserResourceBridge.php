@@ -12,6 +12,8 @@ use Capell\Core\Support\Database\RuntimeSchemaState;
 use Capell\PasswordPolicy\Actions\MarkUserForPasswordChangeAction;
 use Capell\PasswordPolicy\Actions\NotifyPasswordPolicyLifecycleEventAction;
 use Capell\PasswordPolicy\Actions\RecordPasswordHistoryAction;
+use Capell\PasswordPolicy\Actions\RevokeOtherSessionsAction;
+use Capell\PasswordPolicy\Actions\RotateRememberTokenAction;
 use Capell\PasswordPolicy\Actions\ValidatePasswordChangeAction;
 use Capell\PasswordPolicy\Data\PasswordChangeData;
 use Capell\PasswordPolicy\Enums\PasswordPolicyLifecycleEvent;
@@ -26,6 +28,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\TernaryFilter;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -104,6 +107,13 @@ final class PasswordPolicyUserResourceBridge extends AbstractUserResourceBridge
         }
 
         $this->persistPasswordPolicyAttributes($record);
+
+        // An administrator resetting a compromised account must also end the sessions and cookies already issued.
+        RotateRememberTokenAction::run($record);
+
+        if ($record instanceof Authenticatable) {
+            RevokeOtherSessionsAction::run($record);
+        }
 
         NotifyPasswordPolicyLifecycleEventAction::run(
             PasswordPolicyLifecycleEvent::PasswordChanged,

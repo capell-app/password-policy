@@ -9,9 +9,11 @@ use Capell\PasswordPolicy\Data\PasswordChangeData;
 use Capell\PasswordPolicy\Enums\PasswordPolicyLifecycleEvent;
 use Capell\PasswordPolicy\Events\PasswordChanged;
 use Capell\PasswordPolicy\Support\PasswordPolicySettingsResolver;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
@@ -49,8 +51,17 @@ class UpdatePasswordAction
                 $values['must_change_password'] = false;
             }
 
+            if ($user instanceof Authenticatable && $schema->hasColumn($user->getTable(), $user->getRememberTokenName())) {
+                // A stolen remember-me cookie must not outlive the password it was issued under.
+                $values[$user->getRememberTokenName()] = Str::random(60);
+            }
+
             $user->forceFill($values)->save();
         });
+
+        if ($user instanceof Authenticatable) {
+            RevokeOtherSessionsAction::run($user);
+        }
 
         NotifyPasswordPolicyLifecycleEventAction::run(
             PasswordPolicyLifecycleEvent::PasswordChanged,

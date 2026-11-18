@@ -22,6 +22,12 @@ class PasswordPolicySettingsResolver
                 passwordExpiryWarningDays: $settings->password_expiry_warning_days,
                 forceChangeEnabled: $settings->force_change_enabled,
                 minimumPasswordLength: $settings->minimum_password_length,
+                maximumPasswordLength: max(
+                    ResolvedPasswordPolicySettingsData::MINIMUM_ALLOWED_MAXIMUM_LENGTH,
+                    $settings->minimum_password_length,
+                    $settings->maximum_password_length,
+                ),
+                blockContextWords: $settings->block_context_words,
                 requireMixedCase: $settings->require_mixed_case,
                 requireNumbers: $settings->require_numbers,
                 requireSymbols: $settings->require_symbols,

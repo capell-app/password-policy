@@ -9,6 +9,7 @@ use Capell\Admin\Providers\AdminServiceProvider;
 use Capell\Admin\Providers\Filament\AdminPanelProvider;
 use Capell\Core\Facades\CapellCore;
 use Capell\PasswordPolicy\Providers\PasswordPolicyServiceProvider;
+use Capell\PasswordPolicy\Settings\PasswordPolicySettings;
 use Capell\Tests\AbstractTestCase;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
 use Illuminate\Foundation\Application;
@@ -18,6 +19,8 @@ use Override;
 abstract class PasswordPolicyTestCase extends AbstractTestCase
 {
     use CreatesAdminUser;
+
+    protected bool $migratedCompromisedChecksDefault = false;
 
     protected function setUp(): void
     {
@@ -40,9 +43,17 @@ abstract class PasswordPolicyTestCase extends AbstractTestCase
                 '2026_05_10_190864_01_create_password_policy_settings',
                 '2026_06_04_000001_01_add_password_complexity_settings',
                 '2026_06_16_000001_01_add_password_expiry_warning_settings',
+                '2026_11_16_000001_01_add_nist_password_settings',
             ],
             __DIR__ . '/../database/settings',
         );
+
+        // Breach checks start on for new installs. Record that default, then switch them off so tests never reach the
+        // live range API; tests that exercise the check enable it and fake HTTP themselves.
+        $settings = PasswordPolicySettings::instance();
+        $this->migratedCompromisedChecksDefault = $settings->compromised_password_checks_enabled;
+        $settings->compromised_password_checks_enabled = false;
+        $settings->save();
     }
 
     protected function getPackageServiceName(): string

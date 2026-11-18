@@ -14,6 +14,7 @@ use Capell\Admin\Support\CapellAdminManager;
 use Capell\Core\Contracts\Security\SecurityInventoryContributor;
 use Capell\Core\Contracts\Security\SecurityWeaknessCheck;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
+use Capell\Core\Support\Privacy\PrivacySubjectRegistry;
 use Capell\Core\Support\Settings\SettingsGroupMetadata;
 use Capell\PasswordPolicy\Bridges\PasswordPolicyAdminBridge;
 use Capell\PasswordPolicy\Console\Commands\ExpireStalePasswordsCommand;
@@ -26,10 +27,16 @@ use Capell\PasswordPolicy\Filament\Extenders\PasswordPolicyUserResourceBridge;
 use Capell\PasswordPolicy\Filament\Pages\ForcedPasswordChangePage;
 use Capell\PasswordPolicy\Filament\Pages\PasswordPolicySettingsPage;
 use Capell\PasswordPolicy\Filament\Settings\PasswordPolicySettingsSchema;
+use Capell\PasswordPolicy\Rules\PasswordPolicyRule;
 use Capell\PasswordPolicy\Security\CompromisedPasswordChecksDisabledCheck;
 use Capell\PasswordPolicy\Security\PasswordPolicySecurityInventoryContributor;
 use Capell\PasswordPolicy\Settings\PasswordPolicySettings;
+use Capell\PasswordPolicy\Support\PasswordPolicySettingsResolver;
+use Capell\PasswordPolicy\Support\Privacy\PasswordPolicyPrivacyContributor;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Validation\Rules\Password;
 use Override;
 use Spatie\LaravelPackageTools\Package;
 use Throwable;
@@ -65,6 +72,9 @@ final class PasswordPolicyServiceProvider extends AbstractPackageServiceProvider
     #[Override]
     public function registeringPackage(): void
     {
+        // <x-capell-password-policy::password-strength-meter input="#password" /> for host and admin password forms.
+        Blade::componentNamespace('Capell\\PasswordPolicy\\View\\Components', self::$name);
+
         parent::registeringPackage();
 
         // Filament snapshots middleware and page routes when it builds the panel.
@@ -85,7 +95,37 @@ final class PasswordPolicyServiceProvider extends AbstractPackageServiceProvider
         $this
             ->registerSettingsWhenRegistryIsReady()
             ->registerConfigSettings()
-            ->registerAdminSurface();
+            ->registerAdminSurface()
+            ->registerSchedule(static function (Schedule $schedule): void {
+                // Expiry is opt-in: the stale-password command marks users without checking the setting itself.
+                $expiryEnabled = static fn (): bool => resolve(PasswordPolicySettingsResolver::class)->settings()->passwordExpiryEnabled;
+                $schedule->command('capell:password-policy:send-expiry-warnings')->daily()->onOneServer()->withoutOverlapping()->when($expiryEnabled);
+                $schedule->command('capell:password-policy:expire-stale')->daily()->onOneServer()->withoutOverlapping()->when($expiryEnabled);
+            })
+            ->registerPrivacyContributors()
+            ->registerDefaultPasswordRule();
+    }
+
+    /**
+     * Makes Laravel's Password::defaults() follow the policy, so Filament's password reset page and any host flow that
+     * uses Password::default() get the length, character and breach rules. A host that sets its own defaults later in
+     * boot overrides this; use PasswordPolicyRule there to keep reuse and context-word checks as well.
+     */
+    private function registerDefaultPasswordRule(): self
+    {
+        if (config('capell-password-policy.apply_as_default_password_rule', true) === true) {
+            Password::defaults(static fn (): Password => PasswordPolicyRule::laravelPasswordRule());
+        }
+
+        return $this;
+    }
+
+    private function registerPrivacyContributors(): self
+    {
+        $this->app->tag([PasswordPolicyPrivacyContributor::class], PrivacySubjectRegistry::EXPORTER_TAG);
+        $this->app->tag([PasswordPolicyPrivacyContributor::class], PrivacySubjectRegistry::ERASER_TAG);
+
+        return $this;
     }
 
     private function registerSettingsWhenRegistryIsReady(): self
@@ -97,7 +137,7 @@ final class PasswordPolicyServiceProvider extends AbstractPackageServiceProvider
             group: 'password_policy',
             label: 'capell-password-policy::settings.title',
             icon: Heroicon::OutlinedKey,
-            navigationGroup: 'capell-admin::navigation.group_system',
+            navigationGroup: 'settings',
             navigationSort: 93,
             packageName: self::$packageName,
         ));
