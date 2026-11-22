@@ -67,6 +67,7 @@ Password Policy is an **Available** Capell package in the **Capell Security & Co
 - `NotifyPasswordPolicyLifecycleEventAction`
 - `PrunePasswordHistoryAction`
 - `RecordPasswordHistoryAction`
+- `RecordPasswordResetAction`
 - `RequirePasswordChangeForAudienceAction`
 - `RevokeOtherSessionsAction`
 - `RotateRememberTokenAction`

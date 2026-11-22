@@ -1,7 +1,8 @@
 {
     "package": "password-policy",
     "composerName": "capell-app/password-policy",
-    "generatedFor": "deployment-screenshot-runner",
+    "generatedFor": "shared-capell-screenshot-runner",
+    "provenancePolicy": "runner-only-v1",
     "requiresInstalledPackage": true,
     "outputDirectory": "packages/password-policy/docs/screenshots",
     "entries": [

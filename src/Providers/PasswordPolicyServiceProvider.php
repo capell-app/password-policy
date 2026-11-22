@@ -16,6 +16,7 @@ use Capell\Core\Contracts\Security\SecurityWeaknessCheck;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\Core\Support\Privacy\PrivacySubjectRegistry;
 use Capell\Core\Support\Settings\SettingsGroupMetadata;
+use Capell\PasswordPolicy\Actions\RecordPasswordResetAction;
 use Capell\PasswordPolicy\Bridges\PasswordPolicyAdminBridge;
 use Capell\PasswordPolicy\Console\Commands\ExpireStalePasswordsCommand;
 use Capell\PasswordPolicy\Console\Commands\PasswordPolicyDoctorCommand;
@@ -34,8 +35,10 @@ use Capell\PasswordPolicy\Settings\PasswordPolicySettings;
 use Capell\PasswordPolicy\Support\PasswordPolicySettingsResolver;
 use Capell\PasswordPolicy\Support\Privacy\PasswordPolicyPrivacyContributor;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\Rules\Password;
 use Override;
 use Spatie\LaravelPackageTools\Package;
@@ -103,7 +106,8 @@ final class PasswordPolicyServiceProvider extends AbstractPackageServiceProvider
                 $schedule->command('capell:password-policy:expire-stale')->daily()->onOneServer()->withoutOverlapping()->when($expiryEnabled);
             })
             ->registerPrivacyContributors()
-            ->registerDefaultPasswordRule();
+            ->registerDefaultPasswordRule()
+            ->registerPasswordResetListener();
     }
 
     /**
@@ -116,6 +120,19 @@ final class PasswordPolicyServiceProvider extends AbstractPackageServiceProvider
         if (config('capell-password-policy.apply_as_default_password_rule', true) === true) {
             Password::defaults(static fn (): Password => PasswordPolicyRule::laravelPasswordRule());
         }
+
+        return $this;
+    }
+
+    /**
+     * The forgot-password flow writes the password without going through the package's update action, so the change
+     * is recorded from the framework's reset event.
+     */
+    private function registerPasswordResetListener(): self
+    {
+        Event::listen(PasswordReset::class, static function (PasswordReset $event): void {
+            RecordPasswordResetAction::run($event->user);
+        });
 
         return $this;
     }

@@ -41,7 +41,7 @@
         ]
     },
     {
-        "claim": "The admin sign-in and password reset are not covered, and passwords that already exist are never re-checked.",
+        "claim": "A password set through the forgot-password page must meet the length, character and leaked-password rules, and the change is recorded like any other. Reuse and name checks run only on the Users and change-password screens. Signing in sets no password, so it is not checked, and passwords that already exist are never re-checked.",
         "evidence": [
             "src/Filament/Extenders/PasswordPolicyPanelExtender.php",
             "src/Filament/Extenders/PasswordPolicyUserResourceBridge.php",

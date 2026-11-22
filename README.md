@@ -2,15 +2,15 @@
 
 <!-- prettier-ignore-start -->
 
-On one settings page you choose the rules that staff passwords for the Capell admin must meet. You set a minimum length of 8 characters or more, and can ask for mixed case, numbers and symbols. Leaked passwords are refused from the start, using a check that needs your server to reach the internet and is skipped if it can't. You can also block reuse of recent passwords.
+On one settings page you choose the rules that staff passwords for the Capell admin must meet. You set a minimum length of 8 characters or more, and can ask for mixed case, numbers and symbols. Leaked passwords are refused using a check that needs your server to reach the internet, and it is skipped if it can't. You can also block recently used passwords.
 
-The rules apply to passwords set on the Users screen and the change-password screen, including one an administrator sets for someone else, which counts as a fresh change. The admin sign-in and password reset are not covered, and passwords that already exist are never re-checked.
+The rules apply to passwords set on the Users screen and the change-password screen, including an administrator's reset for someone else, which counts as a fresh change. A password set through the forgot-password page must meet the same strength rules, and the change is recorded. Reuse checks run only on the Users and change-password screens. Signing in is not checked, and existing passwords are never re-checked.
 
-Passwords can also expire after a number of days. Existing accounts count from the day you install Password Policy, and staff are sent to the change screen from the next admin page they open. There they must give their current password, and wrong guesses are limited to five every 15 minutes. Warning emails before expiry need working mail and background jobs running on your server. To force a change, turn on the forced-change setting, then use Require password change on one or several users. The Users table marks them in a must-change column, with filters for who must change and who has expired.
+Passwords can also expire after a number of days. Existing accounts count from the day you install Password Policy, and staff are sent to the change screen on their next admin page. There they must give their current password, and wrong guesses are limited to five every 15 minutes. Warning emails need working mail and queued jobs. To force a change, turn on the forced-change setting, then use Require password change on chosen users. The Users table marks them, with filters for who must change and who has expired.
 
-- **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/extensions/password-policy).
-- **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/extensions/password-policy).
-- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.72`, `capell-app/core ^1.0.78`, `laravel/framework ^12.61.1|^13.12.0`, `lorisleiva/laravel-actions ^2.8`, `spatie/laravel-data ^4.5`, `spatie/laravel-package-tools ^1.14.1`.
+- **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/password-policy).
+- **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/password-policy).
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.78`, `capell-app/core ^1.0.78`, `laravel/framework ^12.61.1|^13.12.0`, `lorisleiva/laravel-actions ^2.8`, `spatie/laravel-data ^4.5`, `spatie/laravel-package-tools ^1.14.1`.
 - **Install:** `composer require capell-app/password-policy`.
 
 ## Quick Start
@@ -30,7 +30,7 @@ Policy evaluation and password updates live in typed Actions, while middleware e
 
 ## Limits And Pitfalls
 
-- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.72`, `capell-app/core ^1.0.78`.
+- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.78`, `capell-app/core ^1.0.78`.
 - Run migrations before opening package resources or public routes.
 
 ## Screens And Workflow

@@ -5,10 +5,10 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "af0ecda684242b58ac45884df2cc36ebfba72b6c",
+                "commit": "faa1c4624b13cbdf73c5d79a0246a52c7d577898",
                 "providers": {
                     "Providers/MigrationMetadataServiceProvider.php": "a3a00f3ea74d51fdade7c04dd9e817997c66dcf23f94bdd2dd0e65cf3e661355",
-                    "Providers/PasswordPolicyServiceProvider.php": "204c00e801aca45907ad71ad4db13ccff63b42648b5503a6aa5826fd2ffc57d6"
+                    "Providers/PasswordPolicyServiceProvider.php": "1f2b1fa3146ea88076ecdbe7a9dec5b3aae06b154d2b8b82f2006271f3caedca"
                 },
                 "configure": null
             },
@@ -93,6 +93,31 @@
                     ],
                     "settings.settings": [
                         "Capell\\PasswordPolicy\\Settings\\PasswordPolicySettings"
+                    ]
+                },
+                "listeners": {
+                    "Illuminate\\Auth\\Events\\PasswordReset": [
+                        [
+                            "<package>/src/Providers/PasswordPolicyServiceProvider.php",
+                            "static Capell\\PasswordPolicy\\Providers\\PasswordPolicyServiceProvider(Illuminate\\Auth\\Events\\PasswordReset $event):void source=e60a0f739be3903752301c935af58248",
+                            []
+                        ]
+                    ]
+                },
+                "listeners-positions": {
+                    "Illuminate\\Auth\\Events\\PasswordReset": [
+                        {
+                            "after": null,
+                            "before": [
+                                "Capell\\Admin\\Listeners\\RevokePendingInvitation",
+                                "handlePasswordReset"
+                            ],
+                            "entry": [
+                                "<package>/src/Providers/PasswordPolicyServiceProvider.php",
+                                "static Capell\\PasswordPolicy\\Providers\\PasswordPolicyServiceProvider(Illuminate\\Auth\\Events\\PasswordReset $event):void source=e60a0f739be3903752301c935af58248",
+                                []
+                            ]
+                        }
                     ]
                 },
                 "manifest-health": [

@@ -19,6 +19,7 @@ use Capell\PasswordPolicy\Health\PasswordPolicyHealthCheck;
 use Capell\PasswordPolicy\Notifications\PasswordExpiryWarningNotification;
 use Capell\PasswordPolicy\Settings\PasswordPolicySettings;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Model;
@@ -28,7 +29,9 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 uses()->group('password-policy');
@@ -529,4 +532,47 @@ it('exports a missing password history timestamp as null', function (): void {
         'user_id' => $user->id, 'password' => Hash::make('previous'), 'created_at' => null, 'updated_at' => null,
     ]);
     expect(BuildPasswordHistoryPrivacyExportAction::run($user))->toBe(['previous_passwords_kept' => 1, 'recorded_at' => [null]]);
+});
+
+it('records a password set through the forgot-password flow as a policy change', function (): void {
+    $settings = PasswordPolicySettings::instance();
+    $settings->password_history_enabled = true;
+    $settings->password_history_count = 5;
+    $settings->force_change_enabled = true;
+    $settings->compromised_password_checks_enabled = false;
+    $settings->save();
+
+    $user = UserFactory::new()->create([
+        'password' => Hash::make('old-password'),
+        'must_change_password' => true,
+        'password_changed_at' => now()->subYears(2),
+    ]);
+
+    // Filament's reset page writes the hash itself, then fires the framework event.
+    $user->forceFill(['password' => Hash::make('new-password')])->save();
+    event(new PasswordReset($user));
+
+    $user->refresh();
+    $changedAt = $user->getAttribute('password_changed_at');
+
+    expect((bool) $user->getAttribute('must_change_password'))->toBeFalse()
+        ->and(is_string($changedAt) && CarbonImmutable::parse($changedAt)->isToday())->toBeTrue()
+        ->and(DB::table(TableName::resolve('password_policy_password_histories'))->where('user_id', $user->getKey())->get())->toHaveCount(1)
+        ->and(function () use ($user): void {
+            UpdatePasswordAction::run($user, new PasswordChangeData(
+                password: 'old-password',
+                passwordConfirmation: 'old-password',
+                currentPassword: 'new-password',
+            ));
+        })->toThrow(ValidationException::class);
+});
+
+it('applies the policy to the default password rule used by the reset page', function (): void {
+    $settings = PasswordPolicySettings::instance();
+    $settings->minimum_password_length = 14;
+    $settings->compromised_password_checks_enabled = false;
+    $settings->save();
+
+    expect(Validator::make(['password' => 'short1'], ['password' => [Password::default()]])->fails())->toBeTrue()
+        ->and(Validator::make(['password' => 'a-long-enough-passphrase'], ['password' => [Password::default()]])->fails())->toBeFalse();
 });

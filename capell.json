@@ -186,7 +186,7 @@
         "faq": [
             {
                 "question": "Does it apply to the admin sign-in and password reset?",
-                "answer": "No. The rules apply to passwords set on the Users screen and the change-password screen, including one an administrator sets for someone else. Sign-in and password reset are not covered, and existing passwords are never re-checked."
+                "answer": "Partly. Passwords set on the Users screen and the change-password screen meet every rule, including one an administrator sets for someone else. A password set through the forgot-password page must meet the length, character and leaked-password rules and is recorded as a change. Signing in sets no password, so nothing is checked there, and existing passwords are never re-checked."
             },
             {
                 "question": "Does the leaked-password check need the internet?",

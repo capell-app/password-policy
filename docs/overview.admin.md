@@ -18,7 +18,7 @@ When **Force password change** is enabled, the Users table gains password-policy
 
 Strength, compromised-password, and history rules are evaluated when a password is created or changed; they do not prove that existing password hashes meet the new rules. Expiry does apply to existing users that have a recorded password-change time.
 
-The package wires these checks into Capell's Filament user create/edit form and its forced-change page. A custom registration, password-reset, API, or other password-writing flow must call the package validation/update boundary itself; do not assume installing the package automatically covers an unrelated host flow.
+The package wires these checks into Capell's Filament user create/edit form and its forced-change page. It also sets Laravel's `Password::defaults()` to the policy's length, character and leaked-password rules, which the Filament password-reset page uses, and records a completed reset as a password change (history, change time, force-change flag). Reuse and name checks need the account, so they do not run on the reset page. A custom registration, API or other password-writing flow must call `PasswordPolicyRule` or the package update action itself; do not assume installing the package covers an unrelated host flow.
 
 ## Force changes and recover access
 
@@ -30,7 +30,7 @@ A successful change verifies the current password, applies the current policy, r
 
 ## Scheduling and maintenance
 
-The package provides maintenance commands but does not add them to Laravel's scheduler. The host application must schedule the work it needs and keep both the scheduler and queue worker running:
+When password expiry is turned on, the package schedules `capell:password-policy:send-expiry-warnings` and `capell:password-policy:expire-stale` daily on one server. The host must run Laravel's scheduler and a queue worker. History pruning and require-change are not scheduled; run them yourself:
 
 - `capell:password-policy:send-expiry-warnings` finds users inside the warning window and queues their email notifications. Without a queue worker, the emails remain pending.
 - `capell:password-policy:expire-stale` can proactively flag users whose recorded password age exceeds the policy. Runtime middleware also checks expiry when an authenticated admin request is made.
