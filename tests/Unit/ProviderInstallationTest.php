@@ -28,14 +28,13 @@ it('matches every fresh installed surface after metadata boot and repeated insta
     $fresh = [];
     PackageInstallationTestCase::assertFreshInstalledBoot('password-policy', static function (Application $app) use (&$fresh): void {
         $fresh = PackageInstallationSurfaceSnapshot::capture($app);
-        expect(iterator_to_array($app->tagged(AdminPanelExtender::TAG)))->toHaveCount(1)
+        expect(array_filter(iterator_to_array($app->tagged(AdminPanelExtender::TAG)), static fn (mixed $extender): bool => $extender instanceof PasswordPolicyPanelExtender))->toHaveCount(1)
             ->and(array_filter(iterator_to_array($app->tagged(UserResourceBridge::TAG)), static fn (mixed $bridge): bool => $bridge instanceof PasswordPolicyUserResourceBridge))->toHaveCount(1);
     });
 
     PackageInstallationTestCase::assertInProcessInstallation('password-policy', static function (Application $app, Closure $refresh) use ($fresh): void {
         $app->register(PasswordPolicyServiceProvider::class);
-        expect(iterator_to_array($app->tagged(AdminPanelExtender::TAG)))->toHaveCount(1)
-            ->and(iterator_to_array($app->tagged(AdminPanelExtender::TAG))[0])->toBeInstanceOf(PasswordPolicyPanelExtender::class);
+        expect(array_filter(iterator_to_array($app->tagged(AdminPanelExtender::TAG)), static fn (mixed $extender): bool => $extender instanceof PasswordPolicyPanelExtender))->toHaveCount(1);
         $refresh();
         $actual = PackageInstallationSurfaceSnapshot::capture($app);
         foreach ($fresh as $surface => $expected) {

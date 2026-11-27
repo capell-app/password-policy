@@ -6,6 +6,7 @@
     "kind": "package",
     "capellApiVersion": "^1.0",
     "version": "1.0.0",
+    "launchStatus": "preview",
     "description": "Password length, character, leak and reuse rules, expiry and forced changes for the Capell admin Users and change-password screens.",
     "product": {
         "group": "Capell Security & Compliance",
