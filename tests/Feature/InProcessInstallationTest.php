@@ -14,6 +14,7 @@ use Capell\PasswordPolicy\Providers\PasswordPolicyServiceProvider;
 use Capell\PasswordPolicy\Settings\PasswordPolicySettings;
 use Capell\PasswordPolicy\Tests\PasswordPolicyTestCase;
 use Capell\PasswordPolicy\Tests\Support\RetainedAdminAction;
+use Capell\Tests\Support\Filament\RegisteredPanel;
 use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
 use Illuminate\Contracts\Console\Kernel;
@@ -36,7 +37,7 @@ final class InProcessInstallationTest extends PasswordPolicyTestCase
     {
         parent::setUp();
         resolve(Kernel::class)->all();
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        Filament::setCurrentPanel(RegisteredPanel::get('admin'));
         $this->artisan('migrate', [
             '--path' => dirname(__DIR__, 2) . '/database/migrations',
             '--realpath' => true,
@@ -50,13 +51,13 @@ final class InProcessInstallationTest extends PasswordPolicyTestCase
     #[Test]
     public function enforces_forced_changes_on_the_next_real_admin_request_after_in_process_installation(): void
     {
-        $panel = Filament::getPanel('admin');
+        $panel = RegisteredPanel::get('admin');
         $this->get('/admin')->assertOk();
 
         $this->refreshPasswordPolicyInstallation();
 
         $this->get('/admin')->assertRedirect();
-        expect(Filament::getPanel('admin'))->toBe($panel)
+        expect(RegisteredPanel::get('admin'))->toBe($panel)
             ->and(Route::has(ForcedPasswordChangePage::getRouteName(panel: $panel)))->toBeTrue();
 
         $changePasswordUrl = ForcedPasswordChangePage::getUrl(panel: 'admin');
@@ -149,7 +150,7 @@ final class InProcessInstallationTest extends PasswordPolicyTestCase
             ]],
         ], ['X-Livewire' => 'true'])
             ->assertOk()
-            ->assertJsonPath('components.0.effects.redirect', Filament::getPanel('admin')->getUrl());
+            ->assertJsonPath('components.0.effects.redirect', RegisteredPanel::get('admin')->getUrl());
 
         $user->refresh();
         $this->assertFalse((bool) $user->getAttribute('must_change_password'));
@@ -174,7 +175,7 @@ final class InProcessInstallationTest extends PasswordPolicyTestCase
     {
         $this->refreshPasswordPolicyInstallation();
 
-        $routeName = ForcedPasswordChangePage::getRouteName(panel: Filament::getPanel('admin'));
+        $routeName = ForcedPasswordChangePage::getRouteName(panel: RegisteredPanel::get('admin'));
         $routes = new RouteCollection;
 
         foreach (resolve(Router::class)->getRoutes()->getRoutes() as $route) {
