@@ -20,34 +20,20 @@ use Filament\Http\Middleware\Authenticate;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
 use Livewire\Mechanisms\HandleRequests\HandleRequests;
 use Livewire\Mechanisms\PersistentMiddleware\PersistentMiddleware;
 use Override;
+use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use stdClass;
 
 final class InProcessInstallationTest extends PasswordPolicyTestCase
 {
-    #[Override]
-    protected function setUp(): void
-    {
-        parent::setUp();
-        resolve(Kernel::class)->all();
-        Filament::setCurrentPanel(RegisteredPanel::get('admin'));
-        $this->artisan('migrate', [
-            '--path' => dirname(__DIR__, 2) . '/database/migrations',
-            '--realpath' => true,
-        ])->assertExitCode(0);
-        $settings = PasswordPolicySettings::instance();
-        $settings->force_change_enabled = true;
-        $settings->save();
-        $this->actingAsAdmin(['must_change_password' => true]);
-    }
-
     #[Test]
     public function enforces_forced_changes_on_the_next_real_admin_request_after_in_process_installation(): void
     {
@@ -223,6 +209,29 @@ final class InProcessInstallationTest extends PasswordPolicyTestCase
         config(['capell-password-policy.enabled' => false]);
         $this->get('/admin')->assertOk();
         $this->get($changePasswordUrl)->assertForbidden();
+    }
+
+    // PHPUnit's inherited setUp hook has priority 0; configure this scenario after it has prepared the application.
+    #[Before(-1)]
+    protected function configureInstallationScenario(): void
+    {
+        resolve(Kernel::class)->all();
+        Filament::setCurrentPanel(RegisteredPanel::get('admin'));
+        $this->assertTrue(DB::connection()->getPdo()->inTransaction(), 'Password Policy fixture migrations must preserve the test transaction.');
+        $settings = PasswordPolicySettings::instance();
+        $settings->force_change_enabled = true;
+        $settings->save();
+        $this->actingAsAdmin(['must_change_password' => true]);
+    }
+
+    /** @return list<string> */
+    #[Override]
+    protected function dependencyMigrationSourceFiles(): array
+    {
+        // Keep the runtime uninstalled while preparing its schema before the test transaction starts.
+        $files = glob(dirname(__DIR__, 2) . '/database/migrations/*.php') ?: [];
+
+        return [...parent::dependencyMigrationSourceFiles(), ...$files];
     }
 
     #[Override]

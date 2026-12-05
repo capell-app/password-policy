@@ -19,6 +19,11 @@ use Capell\Core\Database\Factories\UserFactory;
 use Capell\Core\Support\Settings\SettingsSchemaRegistry;
 use Capell\PasswordPolicy\Actions\MarkUserForPasswordChangeAction;
 use Capell\PasswordPolicy\Bridges\PasswordPolicyAdminBridge;
+use Capell\PasswordPolicy\Console\Commands\ExpireStalePasswordsCommand;
+use Capell\PasswordPolicy\Console\Commands\PasswordPolicyDoctorCommand;
+use Capell\PasswordPolicy\Console\Commands\PrunePasswordHistoryCommand;
+use Capell\PasswordPolicy\Console\Commands\RequirePasswordChangeCommand;
+use Capell\PasswordPolicy\Console\Commands\SendExpiryWarningsCommand;
 use Capell\PasswordPolicy\Filament\Extenders\PasswordPolicyPanelExtender;
 use Capell\PasswordPolicy\Filament\Extenders\PasswordPolicyUserResourceBridge;
 use Capell\PasswordPolicy\Filament\Pages\ForcedPasswordChangePage;
@@ -27,6 +32,7 @@ use Capell\PasswordPolicy\Providers\PasswordPolicyServiceProvider;
 use Capell\PasswordPolicy\Settings\PasswordPolicySettings;
 use Capell\Tests\Fixtures\Policies\UserPolicy;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
+use Capell\Tests\Support\Concerns\UsesIsolatedMigrationDatabase;
 use Capell\Tests\Support\LegacyAdminBridgeFallbackHost;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -44,6 +50,9 @@ use function Pest\Laravel\get;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+
+// The installation scenario removes policy columns before running the timestamp-backfill migration.
+uses(UsesIsolatedMigrationDatabase::class);
 
 uses(CreatesAdminUser::class)->group('password-policy');
 
@@ -90,7 +99,7 @@ it('keeps package settings out of the global settings page', function (): void {
 it('declares its installable database migrations', function (): void {
     $package = new Package;
 
-    (new PasswordPolicyServiceProvider(app()))->configurePackage($package);
+    new PasswordPolicyServiceProvider(app())->configurePackage($package);
 
     expect($package->migrationFileNames)->toBe([
         '2026_05_10_190863_01_add_password_policy_columns_to_users_table',
@@ -118,14 +127,14 @@ it('requires the generated page permission to access password policy settings', 
 it('declares its password policy console commands', function (): void {
     $package = new Package;
 
-    (new PasswordPolicyServiceProvider(app()))->configurePackage($package);
+    new PasswordPolicyServiceProvider(app())->configurePackage($package);
 
     expect($package->commands)->toContain(
-        'Capell\PasswordPolicy\Console\Commands\ExpireStalePasswordsCommand',
-        'Capell\PasswordPolicy\Console\Commands\PasswordPolicyDoctorCommand',
-        'Capell\PasswordPolicy\Console\Commands\PrunePasswordHistoryCommand',
-        'Capell\PasswordPolicy\Console\Commands\RequirePasswordChangeCommand',
-        'Capell\PasswordPolicy\Console\Commands\SendExpiryWarningsCommand',
+        ExpireStalePasswordsCommand::class,
+        PasswordPolicyDoctorCommand::class,
+        PrunePasswordHistoryCommand::class,
+        RequirePasswordChangeCommand::class,
+        SendExpiryWarningsCommand::class,
     );
 });
 
