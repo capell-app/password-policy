@@ -41,6 +41,7 @@
     "contributes": [
         {
             "type": "admin-page",
+            "label": "Password Policy, Change your password",
             "class": "Capell\\PasswordPolicy\\Manifest\\PasswordPolicyAdminPagesContribution",
             "pageClasses": [
                 "Capell\\PasswordPolicy\\Filament\\Pages\\PasswordPolicySettingsPage",
@@ -94,6 +95,9 @@
             "checkClass": "Capell\\PasswordPolicy\\Health\\PasswordPolicyHealthCheck"
         }
     ],
+    "uninstall": {
+        "dataBehaviour": "keeps"
+    },
     "database": {
         "migrations": true,
         "settings": true,

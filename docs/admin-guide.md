@@ -6,7 +6,7 @@ This guide is for owners and operators who set the password rules for admin acco
 
 ### How to set your password rules
 
-1. Go to **System > Password Policy** in the admin.
+1. Go to **Users > Password Policy** in the admin.
 2. Set **Minimum password length** to the shortest password you will allow.
 3. Turn on the strength rules you want: **Require uppercase and lowercase letters**, **Require at least one number**, and **Require at least one symbol**.
 4. Turn on **Block compromised passwords** to reject passwords that have shown up in known data leaks. This is checked without storing the password itself.
@@ -16,14 +16,14 @@ This guide is for owners and operators who set the password rules for admin acco
 
 ### How to stop people reusing old passwords
 
-1. Go to **System > Password Policy**.
+1. Go to **Users > Password Policy**.
 2. Turn on **Prevent password reuse**.
 3. Set **Remembered passwords** to how many recent passwords should be off-limits.
 4. Save your changes. People will now be asked to choose a password they have not used recently.
 
 ### How to expire passwords on a schedule
 
-1. Go to **System > Password Policy**.
+1. Go to **Users > Password Policy**.
 2. Turn on **Expire passwords automatically**.
 3. Set **Expiry interval in days** to how long a password stays valid.
 4. To warn people before their password expires, turn on **Send expiry warning emails** and set **Warning window in days** to how many days of notice they get.
@@ -31,7 +31,7 @@ This guide is for owners and operators who set the password rules for admin acco
 
 ### How to require a user to change their password
 
-1. Go to **System > Password Policy** and turn on **Require flagged users to change password on next login**. Save the setting.
+1. Go to **Users > Password Policy** and turn on **Require flagged users to change password on next login**. Save the setting.
 2. Go to the users list in the admin.
 3. Find the user. The added columns show their password state, including **Must change password**, **Password changed**, and **Password expired**.
 4. Use the filters to narrow the list, for example to people who **Must change password**, whose **Password expired**, or who have a **Password never changed**.
@@ -68,7 +68,7 @@ This guide is for owners and operators who set the password rules for admin acco
 
 | Role     | First useful screen                                                                 |
 | -------- | ----------------------------------------------------------------------------------- |
-| Owner    | **System > Password Policy**: set the rules                                         |
+| Owner    | **Users > Password Policy**: set the rules                                          |
 | Operator | The users list: review password state and use **Require password change** as needed |
 
 ## Troubleshooting
