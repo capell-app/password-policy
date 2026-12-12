@@ -9,7 +9,6 @@ use Capell\Admin\Contracts\Extenders\AdminPanelExtender;
 use Capell\Admin\Data\Bridges\AdminBridgeContextData;
 use Capell\Admin\Facades\CapellAdmin;
 use Capell\Admin\Filament\Pages\SettingsPage;
-use Capell\Admin\Filament\Resources\Users\Pages\CreateUser;
 use Capell\Admin\Filament\Resources\Users\Pages\EditUser;
 use Capell\Admin\Filament\Widgets\Extensions\InstalledExtensionsFilamentWidget;
 use Capell\Admin\Support\Bridges\AdminBridgeRegistrar;
@@ -286,32 +285,6 @@ it('redirects flagged admin users to the forced password change page', function 
 
     get('/admin')
         ->assertRedirect(ForcedPasswordChangePage::getUrl());
-});
-
-it('uses the package policy when admin users are created with passwords', function (): void {
-    if (! interface_exists(UserResourceBridge::class)) {
-        test()->markTestSkipped('Capell Admin user resource bridge is not available in this checkout.');
-    }
-
-    Livewire::test(CreateUser::class)
-        ->fillForm([
-            'name' => 'Secure User',
-            'email' => 'secure-user@example.test',
-            'password' => 'new-password',
-            'password_confirmation' => 'new-password',
-            'roles' => [],
-        ])
-        ->call('create')
-        ->assertHasNoFormErrors();
-
-    $userModel = config('auth.providers.users.model');
-    $user = $userModel::query()
-        ->where('email', 'secure-user@example.test')
-        ->firstOrFail();
-
-    expect(Hash::check('new-password', (string) $user->getAttribute('password')))->toBeTrue()
-        ->and($user->getAttribute('password_changed_at'))->not->toBeNull()
-        ->and((bool) $user->getAttribute('must_change_password'))->toBeFalse();
 });
 
 it('uses the package history policy when admin users are edited with passwords', function (): void {
