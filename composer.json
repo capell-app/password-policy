@@ -2,7 +2,7 @@
     "name": "capell-app/password-policy",
     "description": "Password strength, reuse, expiry and forced-change rules for the Capell admin Users and change-password screens.",
     "type": "library",
-    "license": "proprietary",
+    "license": "MIT",
     "autoload": {
         "psr-4": {
             "Capell\\PasswordPolicy\\": "src/"

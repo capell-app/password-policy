@@ -9,7 +9,7 @@ Developer reference for `capell-app/password-policy`. Start with the [README](..
 Password Policy is an **Available** Capell package in the **Capell Security & Compliance** product group. It ships as `capell-app/password-policy` and extends these surfaces: admin, console.
 
 - Status: Available
-- Tier: paid
+- Tier: free
 - Bundle: security-compliance
 - Composer package: `capell-app/password-policy`
 - Namespace: `Capell\PasswordPolicy`
