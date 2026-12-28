@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\PasswordPolicy\Filament\Pages;
 
 use BackedEnum;
+use Capell\Admin\Support\AdminPanelEntrypoint;
 use Capell\Core\Facades\CapellCore;
 use Capell\PasswordPolicy\Actions\EvaluatePasswordPolicyAction;
 use Capell\PasswordPolicy\Actions\UpdatePasswordAction;
@@ -129,7 +130,7 @@ class ForcedPasswordChangePage extends Page implements HasForms
             ->title(__('capell-password-policy::password_change.updated'))
             ->send();
 
-        $panelUrl = Filament::getCurrentPanel()?->getUrl() ?? url('/admin');
+        $panelUrl = Filament::getCurrentPanel()?->getUrl() ?? url(AdminPanelEntrypoint::panelPath());
 
         return Redirect::to($panelUrl);
     }

@@ -4,6 +4,7 @@ All notable changes to `capell-app/password-policy` will be documented in this f
 
 ## Unreleased
 
+- Asking several people at once for a new password skips those you may not edit, and says who was left out. Before, one such person stopped the whole request.
 - Added a security weakness check with package-owned posture evidence.
 - Declared the settings page permission in the security manifest.
 

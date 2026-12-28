@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Capell\PasswordPolicy\Http\Middleware;
 
+use Capell\Admin\Support\Embedded\CapellScreen;
+use Capell\Core\Enums\Install\InstallMode;
 use Capell\Core\Facades\CapellCore;
 use Capell\PasswordPolicy\Actions\EvaluatePasswordPolicyAction;
 use Capell\PasswordPolicy\Filament\Pages\ForcedPasswordChangePage;
@@ -25,6 +27,12 @@ class EnsurePasswordPolicyCompliance
         }
 
         $user = $request->user();
+
+        // In an application's own panel the policy is for the people who use Capell. The page that takes a new password
+        // is one of Capell's screens, so nobody else could leave it.
+        if (InstallMode::isEmbedded() && ! CapellScreen::isFor($user)) {
+            return $next($request);
+        }
 
         if (! $user instanceof Model || ! EvaluatePasswordPolicyAction::run($user)->shouldRedirect()) {
             return $next($request);

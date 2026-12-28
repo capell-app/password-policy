@@ -38,4 +38,5 @@ return [
     'require_symbols' => 'Mindestens ein Sonderzeichen erforderlich',
     'require_symbols_helper' => 'Verlangt in neuen und geänderten Passwörtern mindestens ein Sonderzeichen.',
     'title' => 'Passwortrichtlinie',
+    'settings_screen_about' => 'Regeln für die Passwörter, die Personen wählen',
 ];

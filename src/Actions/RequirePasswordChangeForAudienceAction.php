@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Capell\PasswordPolicy\Actions;
 
+use Capell\Admin\Support\Embedded\CapellPeople;
+use Capell\Core\Enums\Install\InstallMode;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -41,11 +43,12 @@ class RequirePasswordChangeForAudienceAction
     }
 
     /**
-     * Site membership is a role assignment on the site's permission team, so it needs Spatie teams switched on.
+     * Site membership is a role assignment on the site's permission team, so it needs Spatie teams switched on. In an
+     * application's own panel Capell keeps its roles, with their site, itself.
      */
     public static function sitesAreSupported(): bool
     {
-        return config('permission.teams') === true;
+        return InstallMode::isEmbedded() || config('permission.teams') === true;
     }
 
     /**
@@ -83,6 +86,14 @@ class RequirePasswordChangeForAudienceAction
     public function query(?string $role, int|string|null $siteId): Builder
     {
         $userModel = self::userModel();
+
+        if (InstallMode::isEmbedded()) {
+            return CapellPeople::query(
+                $role !== null && $role !== '' ? [$role] : null,
+                $siteId !== null && $siteId !== '' ? (int) $siteId : null,
+            ) ?? $userModel::query()->whereRaw('1 = 0');
+        }
+
         $user = new $userModel;
         $roleModel = resolve(PermissionRegistrar::class)->getRoleClass();
         $roleInstance = new $roleModel;

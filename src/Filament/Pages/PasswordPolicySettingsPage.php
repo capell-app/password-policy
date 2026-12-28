@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Capell\PasswordPolicy\Filament\Pages;
 
 use BackedEnum;
-use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Capell\Admin\Enums\NavigationGroupEnum;
+use Capell\Admin\Filament\Concerns\HasCapellPageShield;
 use Capell\Admin\Filament\Resources\Users\UserResource;
+use Capell\Admin\Support\Permissions\CapellAbility;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Models\Site;
 use Capell\Core\Support\Database\RuntimeSchemaState;
@@ -31,7 +32,7 @@ use Spatie\Permission\PermissionRegistrar;
 
 class PasswordPolicySettingsPage extends SettingsPage
 {
-    use HasPageShield;
+    use HasCapellPageShield;
 
     public const string VIEW_PERMISSION = 'View:PasswordPolicySettingsPage';
 
@@ -70,13 +71,19 @@ class PasswordPolicySettingsPage extends SettingsPage
     {
         return config('capell-password-policy.enabled', true) === true
             && CapellCore::isPackageEnabled(PasswordPolicyServiceProvider::$packageName)
-            && auth()->user()?->can(self::VIEW_PERMISSION) === true;
+            && CapellAbility::allows(self::VIEW_PERMISSION);
     }
 
     #[Override]
     public static function getNavigationGroup(): NavigationGroupEnum
     {
         return NavigationGroupEnum::Users;
+    }
+
+    /** @return array{section: string, about: string} how Capell's Settings screen lists this screen */
+    public static function settingsScreen(): array
+    {
+        return ['section' => 'people', 'about' => (string) __('capell-password-policy::settings.settings_screen_about')];
     }
 
     #[Override]

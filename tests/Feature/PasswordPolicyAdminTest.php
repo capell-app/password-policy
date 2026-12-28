@@ -34,6 +34,7 @@ use Capell\Tests\Support\Concerns\CreatesAdminUser;
 use Capell\Tests\Support\Concerns\UsesIsolatedMigrationDatabase;
 use Capell\Tests\Support\LegacyAdminBridgeFallbackHost;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -396,6 +397,38 @@ it('requires user edit authorization before forcing password changes from table 
     expect($canMarkUser->invoke($extender, $targetUser))->toBeTrue()
         ->and($markUser->invoke($extender, $targetUser))->toBeNull()
         ->and((bool) $targetUser->refresh()->getAttribute('must_change_password'))->toBeTrue();
+});
+
+it('marks everyone it may from a mixed selection, and names the people it left alone', function (): void {
+    Gate::policy(config()->string('auth.providers.users.model'), UserPolicy::class);
+    $permissions = ['view_user', 'view_any_user', 'update_user'];
+    foreach ($permissions as $permission) {
+        Permission::findOrCreate($permission);
+    }
+
+    test()->actingAs(test()->createUserWithPermission($permissions));
+    $settings = PasswordPolicySettings::instance();
+    $settings->force_change_enabled = true;
+    $settings->save();
+
+    $people = collect(['First Person', 'Kept Person', 'Last Person'])
+        ->map(static fn (string $name): Model => UserFactory::new()->create(['name' => $name, 'must_change_password' => false]));
+    Gate::before(static fn (mixed $user, string $ability, array $arguments): ?bool => $ability === 'update'
+        && ($arguments[0] ?? null) instanceof Model && $arguments[0]->getAttribute('name') === 'Kept Person' ? false : null);
+
+    $bulkAction = resolve(PasswordPolicyUserResourceBridge::class)->toolbarActions()[0];
+    $markPeople = $bulkAction->getActionFunction();
+    throw_unless($markPeople instanceof Closure, LogicException::class);
+    $markPeople($people);
+
+    expect($people->map(static fn (Model $person): bool => (bool) $person->refresh()->getAttribute('must_change_password'))->all())->toBe([true, false, true]);
+
+    Notification::assertNotified(
+        Notification::make()
+            ->warning()
+            ->title('2 people must change their password when they next sign in.')
+            ->body('Not changed, because you may not edit them: Kept Person.'),
+    );
 });
 
 it('hides force-change table actions when force-change enforcement is disabled', function (): void {

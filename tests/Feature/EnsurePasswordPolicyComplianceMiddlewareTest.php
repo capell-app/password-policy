@@ -133,3 +133,13 @@ it('fails closed for non-compliant users when the forced password change route i
 
     Assert::fail('Expected the non-compliant request to be rejected when the forced password change route is unavailable.');
 });
+
+it("leaves an application's own people alone in its own panel", function (): void {
+    enablePasswordPolicyForcedChanges();
+    config(['capell.install.mode' => 'embedded']);
+    $user = UserFactory::new()->create(['must_change_password' => true]);
+
+    $response = runPasswordPolicyMiddleware(makePasswordPolicyMiddlewareRequest('/office/orders', $user));
+
+    expect($response->getContent())->toBe('next');
+});

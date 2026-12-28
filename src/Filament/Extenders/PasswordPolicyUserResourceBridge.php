@@ -22,6 +22,7 @@ use Capell\PasswordPolicy\Providers\PasswordPolicyServiceProvider;
 use Capell\PasswordPolicy\Support\PasswordPolicySettingsResolver;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
+use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -188,9 +189,34 @@ final class PasswordPolicyUserResourceBridge extends AbstractUserResourceBridge
                 ->label(__('capell-password-policy::users.require_password_change'))
                 ->icon(Heroicon::OutlinedKey)
                 ->action(function (Collection $records): void {
-                    $records->each(fn (Model $record): null => $this->markUser($record));
+                    $records = $records->whereInstanceOf(Model::class);
+                    $marked = $records->filter(fn (Model $record): bool => $this->canMarkUser($record));
+                    $kept = $records->diffKeys($marked);
+                    $marked->each(fn (Model $record): null => $this->markUser($record));
+
+                    $notification = Notification::make()
+                        ->title(trans_choice('capell-password-policy::users.password_change_required', $marked->count()));
+
+                    if ($kept->isEmpty()) {
+                        $notification->success()->send();
+
+                        return;
+                    }
+
+                    $notification->warning()
+                        ->body(__('capell-password-policy::users.password_change_not_required', [
+                            'people' => $kept->map(fn (Model $record): string => $this->nameOf($record))->implode(', '),
+                        ]))
+                        ->send();
                 }),
         ];
+    }
+
+    private function nameOf(Model $record): string
+    {
+        $name = $record->getAttribute('name') ?? $record->getAttribute('email');
+
+        return e(is_string($name) && $name !== '' ? $name : '#' . $this->recordHistoryKey($record));
     }
 
     /** @param array<string, mixed> $data */

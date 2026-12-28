@@ -38,4 +38,5 @@ return [
     'require_symbols' => 'Require at least one symbol',
     'require_symbols_helper' => 'Require at least one symbol in new and changed passwords.',
     'title' => 'Password Policy',
+    'settings_screen_about' => 'Rules for the passwords people choose',
 ];
