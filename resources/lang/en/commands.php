@@ -6,6 +6,7 @@ return [
     'doctor_failed' => 'failed',
     'doctor_passed' => 'passed',
     'expire_stale_complete' => 'Matched :count users with stale passwords.',
+    'expire_stale_dated' => 'Matched :count users without a password date. Their password age counts from today.',
     'expire_stale_unavailable' => 'Password expiry columns are not installed.',
     'positive_integer_required' => 'Options must be positive integers.',
     'prune_history_complete' => 'Matched :count old password history rows.',

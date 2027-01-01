@@ -154,6 +154,7 @@ final class PasswordPolicyUserResourceBridge extends AbstractUserResourceBridge
                 ->label(__('capell-password-policy::users.must_change_password')),
             Filter::make('password_policy_expired')
                 ->label(__('capell-password-policy::users.password_expired'))
+                ->visible(fn (): bool => resolve(PasswordPolicySettingsResolver::class)->settings()->passwordExpiryEnabled)
                 ->query(fn (Builder $query): Builder => $this->expiredPasswordQuery($query)),
             Filter::make('password_policy_missing_password_changed_at')
                 ->label(__('capell-password-policy::users.password_never_changed'))

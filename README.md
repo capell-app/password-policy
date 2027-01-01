@@ -42,6 +42,7 @@ Policy evaluation and password updates live in typed Actions, while middleware e
 - Password Policy settings page (admin).
 - Forced password change form (admin).
 - User table password policy columns and filters (admin).
+- Close-up of the password rules (admin).
 
 ## Install Impact
 

@@ -32,7 +32,9 @@
         "install": [
             "Capell\\PasswordPolicy\\Providers\\PasswordPolicyServiceProvider"
         ],
-        "runtime": [],
+        "runtime": [
+            "Capell\\PasswordPolicy\\Providers\\PasswordPolicyServiceProvider"
+        ],
         "admin": [
             "Capell\\PasswordPolicy\\Providers\\PasswordPolicyServiceProvider"
         ],
@@ -207,6 +209,11 @@
             }
         ],
         "screenshots": [
+            {
+                "path": "docs/screenshots/password-policy-close-up.webp",
+                "alt": "Password rule switches, with Block names and email addresses in passwords turned on.",
+                "caption": "Turn on the password rules you want, each explained in a sentence."
+            },
             {
                 "path": "docs/assets/marketplace/extension-card.jpg",
                 "alt": "Marketplace card titled Password Policy with two settings pages, light and dark, beside the words Policy, Check and Reset.",

@@ -5,7 +5,7 @@
         </x-slot>
 
         <x-slot name="description">
-            {{ __('capell-password-policy::password_change.description') }}
+            {{ $this->getDescription() }}
         </x-slot>
 
         <form wire:submit="updatePassword">

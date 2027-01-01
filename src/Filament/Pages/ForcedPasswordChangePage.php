@@ -6,6 +6,8 @@ namespace Capell\PasswordPolicy\Filament\Pages;
 
 use BackedEnum;
 use Capell\Admin\Support\AdminPanelEntrypoint;
+use Capell\Admin\Support\Embedded\CapellScreen;
+use Capell\Core\Enums\Install\InstallMode;
 use Capell\Core\Facades\CapellCore;
 use Capell\PasswordPolicy\Actions\EvaluatePasswordPolicyAction;
 use Capell\PasswordPolicy\Actions\UpdatePasswordAction;
@@ -61,11 +63,8 @@ class ForcedPasswordChangePage extends Page implements HasForms
             return false;
         }
 
-        $status = EvaluatePasswordPolicyAction::run($user);
-        $mustChangePassword = $status->mustChangePassword;
-        $passwordExpired = $status->passwordExpired;
-
-        return $mustChangePassword || $passwordExpired;
+        // Anyone who uses Capell may change their own password here, also before it runs out.
+        return ! InstallMode::isEmbedded() || CapellScreen::isFor($user);
     }
 
     public function mount(): void
@@ -77,6 +76,14 @@ class ForcedPasswordChangePage extends Page implements HasForms
     public function getTitle(): string|Htmlable
     {
         return __('capell-password-policy::password_change.title');
+    }
+
+    public function getDescription(): string
+    {
+        $user = auth()->user();
+        $required = $user instanceof Model && EvaluatePasswordPolicyAction::run($user)->shouldRedirect();
+
+        return (string) __('capell-password-policy::password_change.' . ($required ? 'description' : 'description_own_choice'));
     }
 
     public function form(Schema $schema): Schema
@@ -124,6 +131,9 @@ class ForcedPasswordChangePage extends Page implements HasForms
                 currentPassword: $data['current_password'] ?? '',
             ),
         );
+
+        // Filament signs out every browser whose session holds an earlier password. This one has just set the new one.
+        session()->put('password_hash_' . Filament::getAuthGuard(), $user->getAttribute('password'));
 
         Notification::make()
             ->success()

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Capell\Core\Data\Privacy\PrivacySubject;
 use Capell\Core\Database\Factories\UserFactory;
 use Capell\Core\Enums\PrivacyErasureMode;
+use Capell\Core\Models\RoleAssignment;
 use Capell\Core\Support\Privacy\PrivacySubjectRegistry;
 use Capell\Core\Support\TableName;
 use Capell\PasswordPolicy\Actions\BuildPasswordHistoryPrivacyExportAction;
@@ -24,7 +25,10 @@ use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Notifications\Events\NotificationSending;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event as EventFacade;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
@@ -213,6 +217,67 @@ it('sends password expiry warning notifications for users inside the warning win
     Notification::assertNotSentTo($expiredUser, PasswordExpiryWarningNotification::class);
 });
 
+// Red before: every account in the application's users table was written to and flagged, customers included.
+it("leaves an application's own customers out of the daily expiry work", function (): void {
+    Notification::fake();
+    config(['capell.install.mode' => 'embedded']);
+
+    $settings = PasswordPolicySettings::instance();
+    $settings->password_expiry_enabled = true;
+    $settings->password_expiry_days = 30;
+    $settings->password_expiry_warning_notifications_enabled = true;
+    $settings->password_expiry_warning_days = 7;
+    $settings->save();
+
+    $now = CarbonImmutable::now();
+    $customer = UserFactory::new()->create(['password_changed_at' => $now->subDays(27)]);
+    $expiredCustomer = UserFactory::new()->create(['password_changed_at' => $now->subDays(40)]);
+    $editor = UserFactory::new()->create(['password_changed_at' => $now->subDays(27)]);
+    $expiredEditor = UserFactory::new()->create(['password_changed_at' => $now->subDays(40)]);
+
+    foreach ([$editor, $expiredEditor] as $person) {
+        RoleAssignment::query()->create([
+            'assignable_type' => $person->getMorphClass(),
+            'assignable_id' => $person->getKey(),
+            'template' => 'editor',
+        ]);
+    }
+
+    SendPasswordExpiryWarningNotificationsAction::run($now);
+    Artisan::call('capell:password-policy:expire-stale');
+
+    Notification::assertSentTo($editor, PasswordExpiryWarningNotification::class);
+    Notification::assertNotSentTo($customer, PasswordExpiryWarningNotification::class);
+    expect((bool) $expiredEditor->refresh()->getAttribute('must_change_password'))->toBeTrue()
+        ->and((bool) $expiredCustomer->refresh()->getAttribute('must_change_password'))->toBeFalse();
+});
+
+// Red before: an account made by the application's code had no date, so its password never ran out.
+it('starts the clock for an account without a password date, and asks nobody at once', function (): void {
+    $settings = PasswordPolicySettings::instance();
+    $settings->password_expiry_enabled = true;
+    $settings->password_expiry_days = 30;
+    $settings->save();
+    CarbonImmutable::setTestNow('2026-05-01 09:00:00');
+    $dateOf = static fn (Model $user): ?string => is_string($date = DB::table('users')->where('id', $user->getKey())->value('password_changed_at')) ? substr($date, 0, 10) : null;
+
+    $undated = UserFactory::new()->create(['password_changed_at' => null]);
+    $dated = UserFactory::new()->create(['password_changed_at' => '2026-04-20 09:00:00']);
+
+    Artisan::call('capell:password-policy:expire-stale', ['--dry-run' => true]);
+    expect($dateOf($undated))->toBeNull();
+
+    Artisan::call('capell:password-policy:expire-stale');
+    expect($dateOf($undated))->toBe('2026-05-01')
+        ->and($dateOf($dated))->toBe('2026-04-20')
+        ->and((bool) $undated->refresh()->getAttribute('must_change_password'))->toBeFalse();
+
+    CarbonImmutable::setTestNow('2026-06-02 09:00:00');
+    Artisan::call('capell:password-policy:expire-stale');
+    expect((bool) $undated->refresh()->getAttribute('must_change_password'))->toBeTrue();
+    CarbonImmutable::setTestNow();
+});
+
 it('sends password expiry warning notifications once per password change', function (): void {
     Notification::fake();
 
@@ -243,6 +308,31 @@ it('sends password expiry warning notifications once per password change', funct
     expect(SendPasswordExpiryWarningNotificationsAction::run($now))->toBe(1);
 
     Notification::assertSentToTimes($user->refresh(), PasswordExpiryWarningNotification::class, 2);
+});
+
+// Red before: the first failing email ended the run, so nobody after it was warned.
+it('still warns the others when one email cannot be sent', function (): void {
+    config(['queue.default' => 'sync', 'mail.default' => 'array']);
+
+    $settings = PasswordPolicySettings::instance();
+    $settings->password_expiry_enabled = true;
+    $settings->password_expiry_days = 30;
+    $settings->password_expiry_warning_notifications_enabled = true;
+    $settings->password_expiry_warning_days = 7;
+    $settings->save();
+
+    $now = CarbonImmutable::parse('2026-06-16 12:00:00', 'UTC');
+    $unreachable = UserFactory::new()->create(['password_changed_at' => $now->subDays(27)]);
+    $reachable = UserFactory::new()->create(['password_changed_at' => $now->subDays(27)]);
+
+    EventFacade::listen(NotificationSending::class, static function (NotificationSending $event) use ($unreachable): void {
+        throw_if(data_get($event->notifiable, 'id') === $unreachable->getKey(), RuntimeException::class, 'Mailbox unavailable.');
+    });
+
+    SendPasswordExpiryWarningNotificationsAction::run($now);
+
+    expect($reachable->refresh()->getAttribute('password_expiry_warning_sent_at'))->not->toBeNull()
+        ->and($unreachable->refresh()->getAttribute('password_expiry_warning_sent_at'))->toBeNull();
 });
 
 it('records password expiry notification once per password change', function (): void {

@@ -26,7 +26,8 @@ class PasswordPolicySettingsSchema implements HasSchema
                 ->columnSpanFull()
                 ->schema([
                     Toggle::make('password_expiry_enabled')
-                        ->label(__('capell-password-policy::settings.password_expiry_enabled')),
+                        ->label(__('capell-password-policy::settings.password_expiry_enabled'))
+                        ->helperText(__('capell-password-policy::settings.password_expiry_enabled_helper')),
                     TextInput::make('password_expiry_days')
                         ->label(__('capell-password-policy::settings.password_expiry_days'))
                         ->helperText(__('capell-password-policy::settings.password_expiry_days_helper'))

@@ -10,6 +10,7 @@ use Capell\Admin\Data\Bridges\AdminBridgeContextData;
 use Capell\Admin\Facades\CapellAdmin;
 use Capell\Admin\Filament\Pages\SettingsPage;
 use Capell\Admin\Filament\Resources\Users\Pages\EditUser;
+use Capell\Admin\Filament\Resources\Users\Pages\ListUsers;
 use Capell\Admin\Filament\Widgets\Extensions\InstalledExtensionsFilamentWidget;
 use Capell\Admin\Support\Bridges\AdminBridgeRegistrar;
 use Capell\Admin\Support\CapellAdminManager;
@@ -27,18 +28,24 @@ use Capell\PasswordPolicy\Filament\Extenders\PasswordPolicyPanelExtender;
 use Capell\PasswordPolicy\Filament\Extenders\PasswordPolicyUserResourceBridge;
 use Capell\PasswordPolicy\Filament\Pages\ForcedPasswordChangePage;
 use Capell\PasswordPolicy\Filament\Pages\PasswordPolicySettingsPage;
+use Capell\PasswordPolicy\Notifications\PasswordExpiryWarningNotification;
 use Capell\PasswordPolicy\Providers\PasswordPolicyServiceProvider;
 use Capell\PasswordPolicy\Settings\PasswordPolicySettings;
 use Capell\Tests\Fixtures\Policies\UserPolicy;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
 use Capell\Tests\Support\Concerns\UsesIsolatedMigrationDatabase;
 use Capell\Tests\Support\LegacyAdminBridgeFallbackHost;
+use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
+use Filament\Tables\Filters\BaseFilter;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Auth\User;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
@@ -105,6 +112,7 @@ it('declares its installable database migrations', function (): void {
         '2026_05_10_190863_01_add_password_policy_columns_to_users_table',
         '2026_05_10_190863_02_create_password_policy_password_histories_table',
         '2026_07_08_000001_add_password_policy_notification_timestamps_to_users_table',
+        '2026_12_30_000010_index_the_columns_password_policy_looks_up',
     ]);
 });
 
@@ -145,6 +153,7 @@ it('backfills password change timestamps for existing users when installing colu
         }
 
         if (Schema::hasColumn('users', 'password_changed_at')) {
+            $table->dropIndex('users_password_changed_at_lookup');
             $table->dropColumn('password_changed_at');
         }
     });
@@ -340,29 +349,33 @@ it('uses the package history policy when admin users are edited with passwords',
         ->assertHasErrors(['password']);
 });
 
-it('adds password policy user table columns, filters, and require-change actions', function (): void {
+it('lists expired passwords and requires a change from the users list', function (): void {
     $settings = PasswordPolicySettings::instance();
     $settings->force_change_enabled = true;
+    $settings->password_expiry_enabled = true;
     $settings->password_expiry_days = 30;
     $settings->save();
 
-    $extender = resolve(PasswordPolicyUserResourceBridge::class);
-    $user = UserFactory::new()->create([
-        'must_change_password' => false,
-        'password_changed_at' => now()->subDays(60),
-    ]);
+    $expired = UserFactory::new()->create(['must_change_password' => false, 'password_changed_at' => now()->subDays(60)]);
+    $recent = UserFactory::new()->create(['must_change_password' => false, 'password_changed_at' => now()->subDays(10)]);
+    $neverChanged = UserFactory::new()->create(['must_change_password' => false, 'password_changed_at' => null]);
 
-    $markUser = new ReflectionMethod($extender, 'markUser');
-    $expiredPasswordQuery = new ReflectionMethod($extender, 'expiredPasswordQuery');
+    Livewire::test(ListUsers::class)
+        ->filterTable('password_policy_expired')
+        ->assertCanSeeTableRecords([$expired])
+        ->assertCanNotSeeTableRecords([$recent, $neverChanged])
+        ->callTableAction('require_password_change', $expired)
+        ->resetTableFilters()
+        ->filterTable('password_policy_missing_password_changed_at')
+        ->assertCanSeeTableRecords([$neverChanged])
+        ->assertCanNotSeeTableRecords([$expired, $recent])
+        ->resetTableFilters()
+        ->filterTable('must_change_password', true)
+        ->assertCanSeeTableRecords([$expired])
+        ->assertCanNotSeeTableRecords([$recent, $neverChanged]);
 
-    expect($extender->columns())->toHaveCount(2)
-        ->and($extender->filters())->toHaveCount(3)
-        ->and($extender->recordActions())->toHaveCount(1)
-        ->and($extender->toolbarActions())->toHaveCount(1)
-        ->and($expiredPasswordQuery->invoke($extender, $user->newQuery()))->toBeInstanceOf(Builder::class)
-        ->and($markUser->invoke($extender, $user))->toBeNull();
-
-    expect((bool) $user->refresh()->getAttribute('must_change_password'))->toBeTrue();
+    expect((bool) $expired->refresh()->getAttribute('must_change_password'))->toBeTrue()
+        ->and((bool) $recent->refresh()->getAttribute('must_change_password'))->toBeFalse();
 });
 
 it('requires user edit authorization before forcing password changes from table actions', function (): void {
@@ -384,18 +397,19 @@ it('requires user edit authorization before forcing password changes from table 
     $viewer = test()->createUserWithPermission(['view_user', 'view_any_user']);
     test()->actingAs($viewer);
 
-    $extender = resolve(PasswordPolicyUserResourceBridge::class);
-    $canMarkUser = new ReflectionMethod($extender, 'canMarkUser');
-    $markUser = new ReflectionMethod($extender, 'markUser');
+    $action = resolve(PasswordPolicyUserResourceBridge::class)->recordActions()[0]->record($targetUser);
+    $requireChange = $action->getActionFunction();
+    throw_unless($requireChange instanceof Closure, LogicException::class);
 
-    expect($canMarkUser->invoke($extender, $targetUser))->toBeFalse()
-        ->and(fn (): mixed => $markUser->invoke($extender, $targetUser))->toThrow(AuthorizationException::class)
+    expect($action->isVisible())->toBeFalse()
+        ->and(fn (): mixed => $requireChange($targetUser))->toThrow(AuthorizationException::class)
         ->and((bool) $targetUser->refresh()->getAttribute('must_change_password'))->toBeFalse();
 
     $viewer->givePermissionTo('update_user');
 
-    expect($canMarkUser->invoke($extender, $targetUser))->toBeTrue()
-        ->and($markUser->invoke($extender, $targetUser))->toBeNull()
+    $requireChange($targetUser);
+
+    expect($action->isVisible())->toBeTrue()
         ->and((bool) $targetUser->refresh()->getAttribute('must_change_password'))->toBeTrue();
 });
 
@@ -460,16 +474,26 @@ it('renders the forced password change page through Filament', function (): void
         ->assertSee(__('capell-password-policy::password_change.description'));
 });
 
-it('only allows non-compliant users to access the forced password change page', function (): void {
-    expect(ForcedPasswordChangePage::canAccess())->toBeFalse();
+it('lets a person change their own password before it runs out, from the link in the warning', function (): void {
+    $person = auth()->user();
 
-    $settings = PasswordPolicySettings::instance();
-    $settings->force_change_enabled = true;
-    $settings->save();
+    throw_unless($person instanceof User, RuntimeException::class, 'Expected password policy admin user to be a user model.');
 
-    MarkUserForPasswordChangeAction::run(auth()->user());
+    $person->forceFill(['password' => Hash::make('current-password'), 'must_change_password' => false])->save();
+    $mail = new PasswordExpiryWarningNotification(CarbonImmutable::now()->addDays(3), 3)->toMail($person);
 
-    expect(ForcedPasswordChangePage::canAccess())->toBeTrue();
+    expect($mail->actionUrl)->toBe(ForcedPasswordChangePage::getUrl())
+        ->and($mail->actionText)->toBe('Change my password');
+
+    Livewire::test(ForcedPasswordChangePage::class)
+        ->assertSuccessful()
+        ->assertSee(__('capell-password-policy::password_change.description_own_choice'))
+        ->assertDontSee(__('capell-password-policy::password_change.description'))
+        ->fillForm(['current_password' => 'current-password', 'password' => 'changed-password', 'password_confirmation' => 'changed-password'])
+        ->call('updatePassword')
+        ->assertHasNoErrors();
+
+    expect(Hash::check('changed-password', $person->refresh()->getAuthPassword()))->toBeTrue();
 });
 
 it('redirects to the current panel URL after a forced password change', function (): void {
@@ -496,6 +520,42 @@ it('redirects to the current panel URL after a forced password change', function
         ->assertRedirect(Filament::getCurrentPanel()?->getUrl() ?? url('/admin'));
 });
 
+// Red before: the session kept the old password's hash, so the next admin page signed the person out.
+it('keeps a person signed in after a forced password change', function (): void {
+    $settings = PasswordPolicySettings::instance();
+    $settings->force_change_enabled = true;
+    $settings->save();
+
+    $adminUser = auth()->user();
+
+    throw_unless($adminUser instanceof User, RuntimeException::class, 'Expected password policy admin user to be a user model.');
+
+    $adminUser->forceFill([
+        'password' => Hash::make('current-password'),
+        'must_change_password' => true,
+    ])->save();
+    session()->put('password_hash_web', $adminUser->getAuthPassword());
+
+    Livewire::test(ForcedPasswordChangePage::class)
+        ->fillForm([
+            'current_password' => 'current-password',
+            'password' => 'changed-password',
+            'password_confirmation' => 'changed-password',
+        ])
+        ->call('updatePassword')
+        ->assertHasNoErrors();
+
+    $nextPage = Request::create('/admin');
+    $nextPage->setLaravelSession(resolve('session.store'));
+    $nextPage->setUserResolver(static fn (): ?User => $adminUser->fresh());
+
+    $response = resolve(AuthenticateSession::class)->handle($nextPage, static fn (): Response => new Response('signed in'));
+
+    assert($response instanceof Response);
+
+    expect($response->getContent())->toBe('signed in');
+});
+
 it('does not promote mock password policy captures as marketplace screenshots', function (): void {
     /** @var array{marketplace: array{screenshots: list<array{path: string}>}} $manifest */
     $manifest = json_decode((string) file_get_contents(__DIR__ . '/../../capell.json'), true, 512, JSON_THROW_ON_ERROR);
@@ -505,6 +565,7 @@ it('does not promote mock password policy captures as marketplace screenshots', 
         ->all();
 
     expect($paths)->toBe([
+        'docs/screenshots/password-policy-close-up.webp',
         'docs/assets/marketplace/extension-card.jpg',
         'docs/screenshots/password-policy-settings.png',
         'docs/screenshots/password-policy-settings-dark.png',
@@ -563,6 +624,34 @@ it('requires a password change for everyone holding a role from the settings pag
 
     expect((bool) $member->refresh()->getAttribute('must_change_password'))->toBeTrue()
         ->and((bool) $other->refresh()->getAttribute('must_change_password'))->toBeFalse();
+});
+
+it('says that nobody was changed when the group is empty or may not be edited', function (): void {
+    $settings = PasswordPolicySettings::instance();
+    $settings->force_change_enabled = true;
+    $settings->save();
+    Role::create(['name' => 'contributor', 'guard_name' => 'web']);
+
+    Livewire::test(PasswordPolicySettingsPage::class)
+        ->callAction('require_change_for_audience', data: ['role' => 'contributor'])
+        ->assertHasNoActionErrors()
+        ->assertNotified(__('capell-password-policy::settings.require_change_for_audience_nobody'));
+});
+
+it('offers the filter for expired passwords only while passwords expire', function (): void {
+    $visible = static fn (): bool => collect(resolve(PasswordPolicyUserResourceBridge::class)->filters())
+        ->first(static fn (BaseFilter $filter): bool => $filter->getName() === 'password_policy_expired')
+        ?->isVisible() ?? false;
+    $settings = PasswordPolicySettings::instance();
+    $settings->password_expiry_enabled = false;
+    $settings->save();
+
+    expect($visible())->toBeFalse();
+
+    $settings->password_expiry_enabled = true;
+    $settings->save();
+
+    expect($visible())->toBeTrue();
 });
 
 it('hides the group require-change action until force change is enabled', function (): void {

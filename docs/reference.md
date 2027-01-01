@@ -31,6 +31,7 @@ Password Policy is an **Available** Capell package in the **Capell Security & Co
 - `packages/password-policy/database/migrations/2026_05_10_190863_01_add_password_policy_columns_to_users_table.php`
 - `packages/password-policy/database/migrations/2026_05_10_190863_02_create_password_policy_password_histories_table.php`
 - `packages/password-policy/database/migrations/2026_07_08_000001_add_password_policy_notification_timestamps_to_users_table.php`
+- `packages/password-policy/database/migrations/2026_12_30_000010_index_the_columns_password_policy_looks_up.php`
 
 ### Settings migrations
 
@@ -120,7 +121,7 @@ Password Policy is an **Available** Capell package in the **Capell Security & Co
 
 - Required tables: `password_policy_password_histories`.
 - Core record references in migrations: `users via user_id`.
-- Migration files: `2026_05_10_190863_01_add_password_policy_columns_to_users_table.php`, `2026_05_10_190863_02_create_password_policy_password_histories_table.php`, `2026_07_08_000001_add_password_policy_notification_timestamps_to_users_table.php`.
+- Migration files: `2026_05_10_190863_01_add_password_policy_columns_to_users_table.php`, `2026_05_10_190863_02_create_password_policy_password_histories_table.php`, `2026_07_08_000001_add_password_policy_notification_timestamps_to_users_table.php`, `2026_12_30_000010_index_the_columns_password_policy_looks_up.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
 - Deletion/retention behaviour: migrations declare cascade-on-delete relationships; no timed pruning or retention schedule is declared in `capell.json`.
 

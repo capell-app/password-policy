@@ -144,9 +144,9 @@ final class InProcessInstallationTest extends PasswordPolicyTestCase
         $this->assertIsString($passwordHash);
         $this->assertTrue(Hash::check('changed-password', $passwordHash));
 
-        // The password update invalidates the existing session's password hash.
-        $this->get('/admin')->assertRedirect(Filament::getLoginUrl());
-        $this->assertGuest();
+        // The person who chose the new password goes on working. The old one opens nothing any more.
+        $this->get('/admin')->assertOk();
+        auth()->logout();
         $email = $user->getAttribute('email');
         $this->assertIsString($email);
         $this->assertTrue(auth()->attempt([

@@ -12,6 +12,7 @@ use Capell\Admin\Support\Permissions\CapellAbility;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Models\Site;
 use Capell\Core\Support\Database\RuntimeSchemaState;
+use Capell\Core\Support\Permissions\SiteAccess;
 use Capell\PasswordPolicy\Actions\RequirePasswordChangeForAudienceAction;
 use Capell\PasswordPolicy\Filament\Settings\PasswordPolicySettingsSchema;
 use Capell\PasswordPolicy\Providers\PasswordPolicyServiceProvider;
@@ -133,7 +134,7 @@ class PasswordPolicySettingsPage extends SettingsPage
                         ->requiredWithout('site'),
                     Select::make('site')
                         ->label(__('capell-password-policy::settings.require_change_site'))
-                        ->options(fn (): array => Site::query()->orderBy('name')->pluck('name', 'id')->all())
+                        ->options(fn (): array => SiteAccess::current()->query(Site::class)->orderBy('name')->pluck('name', 'id')->all())
                         ->searchable()
                         ->visible(RequirePasswordChangeForAudienceAction::sitesAreSupported())
                         ->requiredWithout('role'),
@@ -146,6 +147,18 @@ class PasswordPolicySettingsPage extends SettingsPage
 
                     $counts = RequirePasswordChangeForAudienceAction::run($role, $site, canMark: static fn (Model $user): bool => UserResource::canEdit($user)
                         && (Gate::getPolicyFor($user::class) === null || Gate::allows('update', $user)));
+
+                    if ($counts['marked'] === 0) {
+                        Notification::make()
+                            ->title(__('capell-password-policy::settings.require_change_for_audience_nobody'))
+                            ->body($counts['skipped'] === 0
+                                ? __('capell-password-policy::settings.require_change_for_audience_nobody_found')
+                                : __('capell-password-policy::settings.require_change_for_audience_nobody_editable', ['skipped' => $counts['skipped']]))
+                            ->warning()
+                            ->send();
+
+                        return;
+                    }
 
                     Notification::make()
                         ->title(__('capell-password-policy::settings.require_change_for_audience_done', $counts))

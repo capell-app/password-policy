@@ -23,7 +23,7 @@ When **Force password change** is enabled, the Users table gains password-policy
 - Set a minimum length of at least eight characters and optionally require mixed case, numbers, and symbols.
 - **Compromised password checks** reject passwords reported by Laravel's uncompromised-password service. Password changes therefore need working outbound access to that service when this option is enabled.
 - **Password history** rejects the configured number of recently used password hashes. Run the package migrations before enabling it; Diagnostics reports a failure if history is enabled without its table.
-- **Password expiry** compares each recorded password-change time with the configured age. Existing users with no recorded change time are not treated as expired solely because expiry was enabled.
+- **Password expiry** compares each recorded password-change time with the configured age. An account with no recorded change time, such as one made by a command, starts at the first daily run after expiry is switched on, so nobody is asked for a new password at once.
 - **Expiry warning notifications** use the configured warning window and are sent once per password change.
 
 Strength, compromised-password, and history rules are evaluated when a password is created or changed; they do not prove that existing password hashes meet the new rules. Expiry does apply to existing users that have a recorded password-change time.

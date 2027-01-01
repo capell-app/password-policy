@@ -5,10 +5,10 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "faa1c4624b13cbdf73c5d79a0246a52c7d577898",
+                "commit": "f24d8fb8bfad12fa245b22cbee2449e0a8cc0ec2",
                 "providers": {
                     "Providers/MigrationMetadataServiceProvider.php": "a3a00f3ea74d51fdade7c04dd9e817997c66dcf23f94bdd2dd0e65cf3e661355",
-                    "Providers/PasswordPolicyServiceProvider.php": "1f2b1fa3146ea88076ecdbe7a9dec5b3aae06b154d2b8b82f2006271f3caedca"
+                    "Providers/PasswordPolicyServiceProvider.php": "1fd1bf792a19f9fbe09caacffbccb5bbb086be489a2d3ec28a5e2c4054302129"
                 },
                 "configure": null
             },

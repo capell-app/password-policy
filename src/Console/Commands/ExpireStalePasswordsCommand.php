@@ -7,11 +7,10 @@ namespace Capell\PasswordPolicy\Console\Commands;
 use Capell\Core\Support\Database\RuntimeSchemaState;
 use Capell\PasswordPolicy\Actions\MarkUserForPasswordChangeAction;
 use Capell\PasswordPolicy\Support\PasswordPolicySettingsResolver;
+use Capell\PasswordPolicy\Support\PolicyPeople;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
-use Illuminate\Database\Eloquent\Model;
-use RuntimeException;
 
 final class ExpireStalePasswordsCommand extends Command
 {
@@ -36,7 +35,12 @@ final class ExpireStalePasswordsCommand extends Command
         $dryRun = (bool) $this->option('dry-run');
         $matched = 0;
 
-        $this->userModel()::query()
+        // An account the application or a command made has no date, so its password would never grow old. It starts
+        // today: nobody is asked for a new password at once. An account without a password has nothing to change.
+        $undated = PolicyPeople::query()->whereNull('password_changed_at')->whereNotNull('password')->where('password', '!=', '');
+        $dated = $dryRun ? $undated->count() : $undated->toBase()->update(['password_changed_at' => CarbonImmutable::now()]);
+
+        PolicyPeople::query()
             ->where('must_change_password', false)
             ->whereNotNull('password_changed_at')
             ->where('password_changed_at', '<=', $cutoff)
@@ -55,6 +59,10 @@ final class ExpireStalePasswordsCommand extends Command
             'count' => $matched,
         ]));
 
+        if ($dated > 0) {
+            $this->components->info((string) __('capell-password-policy::commands.expire_stale_dated', ['count' => $dated]));
+        }
+
         return self::SUCCESS;
     }
 
@@ -65,20 +73,6 @@ final class ExpireStalePasswordsCommand extends Command
         return $schema->hasTable('users')
             && $schema->hasColumn('users', 'must_change_password')
             && $schema->hasColumn('users', 'password_changed_at');
-    }
-
-    /**
-     * @return class-string<Model>
-     */
-    private function userModel(): string
-    {
-        $configured = config('auth.providers.users.model');
-
-        if (is_string($configured) && is_subclass_of($configured, Model::class)) {
-            return $configured;
-        }
-
-        throw new RuntimeException('Password Policy commands require a configured Eloquent users provider model.');
     }
 
     private function positiveIntegerOption(string $name): ?int

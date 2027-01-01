@@ -26,15 +26,15 @@ This guide is for owners and operators who set the password rules for admin acco
 1. Go to **Users > Password Policy**.
 2. Turn on **Expire passwords automatically**.
 3. Set **Expiry interval in days** to how long a password stays valid.
-4. To warn people before their password expires, turn on **Send expiry warning emails** and set **Warning window in days** to how many days of notice they get.
+4. To warn people before their password expires, turn on **Send expiry warning emails** and set **Warning window in days** to how many days of notice they get. The email has a **Change my password** button. It opens the same screen, so people can choose a new password before the old one runs out.
 5. Save your changes.
 
 ### How to require a user to change their password
 
 1. Go to **Users > Password Policy** and turn on **Require flagged users to change password on next login**. Save the setting.
 2. Go to the users list in the admin.
-3. Find the user. The added columns show their password state, including **Must change password**, **Password changed**, and **Password expired**.
-4. Use the filters to narrow the list, for example to people who **Must change password**, whose **Password expired**, or who have a **Password never changed**.
+3. Find the user. The added columns show their password state, **Must change password** and **Password age counts from**. The second one is hidden until you choose it from the table's column menu.
+4. Use the filters to narrow the list, for example to people who **Must change password**, or who have **No password date yet**. **Password expired** is offered while **Expire passwords automatically** is on.
 5. Use the **Require password change** action on that user. To do several at once, select them and use the **Require password change** bulk action.
 6. The next time each flagged user signs in, they are sent to the password-change screen before they can continue.
 

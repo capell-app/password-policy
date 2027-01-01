@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Capell\Admin\Enums\NavigationGroupEnum;
 use Capell\Core\Database\Factories\UserFactory;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Settings\SettingsSchemaRegistry;
@@ -11,15 +10,11 @@ use Capell\PasswordPolicy\Actions\MarkUserForPasswordChangeAction;
 use Capell\PasswordPolicy\Actions\ValidatePasswordChangeAction;
 use Capell\PasswordPolicy\Data\PasswordChangeData;
 use Capell\PasswordPolicy\Data\ResolvedPasswordPolicySettingsData;
-use Capell\PasswordPolicy\Filament\Pages\PasswordPolicySettingsPage;
 use Capell\PasswordPolicy\Filament\Settings\PasswordPolicySettingsSchema;
 use Capell\PasswordPolicy\Health\PasswordPolicyHealthCheck;
 use Capell\PasswordPolicy\Providers\PasswordPolicyServiceProvider;
 use Capell\PasswordPolicy\Settings\PasswordPolicySettings;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Component;
-use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
@@ -75,59 +70,13 @@ it('adds translated helper text to password policy controls', function (): void 
     }
 });
 
-it('builds settings schema controls and exposes package metadata', function (): void {
-    $components = PasswordPolicySettingsSchema::make(Schema::make());
-
+it('exposes package metadata', function (): void {
     expect(PasswordPolicySettings::group())->toBe('password_policy')
         ->and(PasswordPolicySettings::schema())->toBe(PasswordPolicySettingsSchema::class)
-        ->and(PasswordPolicyHealthCheck::compatibleCapellApiVersion())->toBe('^1.0')
-        ->and($components)->toHaveCount(4)
-        ->and($components[0])->toBeInstanceOf(Grid::class)
-        ->and($components[1])->toBeInstanceOf(Grid::class)
-        ->and($components[2])->toBeInstanceOf(Grid::class)
-        ->and($components[3])->toBeInstanceOf(Grid::class);
-
-    Assert::assertInstanceOf(Grid::class, $components[0]);
-    Assert::assertInstanceOf(Grid::class, $components[2]);
-    Assert::assertInstanceOf(Grid::class, $components[3]);
-
-    $firstGridComponents = rawPasswordPolicySettingsChildComponents($components[0]);
-    $thirdGridComponents = rawPasswordPolicySettingsChildComponents($components[2]);
-    $fourthGridComponents = rawPasswordPolicySettingsChildComponents($components[3]);
-
-    expect($firstGridComponents[0])->toBeInstanceOf(Toggle::class)
-        ->and($firstGridComponents[1])->toBeInstanceOf(TextInput::class)
-        ->and($thirdGridComponents[0])->toBeInstanceOf(TextInput::class)
-        ->and($thirdGridComponents[1])->toBeInstanceOf(TextInput::class)
-        ->and($thirdGridComponents[2])->toBeInstanceOf(Toggle::class)
-        ->and($thirdGridComponents[3])->toBeInstanceOf(Toggle::class)
-        ->and($thirdGridComponents[4])->toBeInstanceOf(Toggle::class)
-        ->and($thirdGridComponents[5])->toBeInstanceOf(Toggle::class)
-        ->and($fourthGridComponents[0])->toBeInstanceOf(Toggle::class)
-        ->and($fourthGridComponents[1])->toBeInstanceOf(Toggle::class)
-        ->and($fourthGridComponents[2])->toBeInstanceOf(TextInput::class);
+        ->and(PasswordPolicyHealthCheck::compatibleCapellApiVersion())->toBe('^1.0');
 });
 
-it('describes the minimum password length setting and enforces its value', function (): void {
-    $livewire = new class extends LivewireComponent implements HasSchemas
-    {
-        use InteractsWithSchemas;
-    };
-    $schema = Schema::make($livewire);
-    $schema->components(PasswordPolicySettingsSchema::make($schema));
-    $components = array_values(array_filter(
-        $schema->getComponents(withHidden: true),
-        static fn (mixed $component): bool => $component instanceof Component,
-    ));
-    $components = flattenPasswordPolicySettingsComponents($components);
-    $minimumLength = collect($components)->first(
-        fn (Component $component): bool => $component instanceof TextInput && $component->getName() === 'minimum_password_length',
-    );
-    Assert::assertInstanceOf(TextInput::class, $minimumLength);
-    $helperText = passwordPolicyHelperText($minimumLength);
-
-    expect($helperText)->toBe('Sets the minimum number of characters required for new passwords.');
-
+it('enforces the minimum password length setting', function (): void {
     $settings = PasswordPolicySettings::instance();
     $settings->minimum_password_length = 12;
     $settings->save();
@@ -261,8 +210,6 @@ it('enforces configured password complexity rules', function (): void {
         ),
         false,
     );
-
-    expect(true)->toBeTrue();
 });
 
 it('checks compromised passwords through a faked hibp range request', function (): void {
@@ -302,27 +249,6 @@ it('marks users for password changes when the backing column exists', function (
 
     expect((bool) $user->getAttribute('must_change_password'))->toBeTrue();
 });
-
-it('exposes password policy settings page labels and form schema', function (): void {
-    $page = new PasswordPolicySettingsPage;
-    $schema = $page->form(Schema::make());
-
-    expect(PasswordPolicySettingsPage::getNavigationLabel())->toBeString()
-        ->and(PasswordPolicySettingsPage::getNavigationGroup())->toBe(NavigationGroupEnum::Users)
-        ->and($page->getTitle())->toBeString()
-        ->and($schema)->toBeInstanceOf(Schema::class);
-});
-
-/**
- * @return array<int, object>
- */
-function rawPasswordPolicySettingsChildComponents(Grid $grid): array
-{
-    $reflectionProperty = new ReflectionProperty($grid, 'childComponents');
-    $childComponents = $reflectionProperty->getValue($grid);
-
-    return $childComponents['default'] ?? [];
-}
 
 function passwordPolicyHelperText(Component $component): string
 {

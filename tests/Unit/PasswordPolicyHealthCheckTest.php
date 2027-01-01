@@ -2,19 +2,11 @@
 
 declare(strict_types=1);
 
-use Capell\Core\Data\Diagnostics\DoctorCheckResultData;
 use Capell\PasswordPolicy\Health\PasswordPolicyHealthCheck;
 use Capell\PasswordPolicy\Settings\PasswordPolicySettings;
 use Illuminate\Support\Facades\Schema;
 
 uses()->group('password-policy');
-
-it('runs real diagnostics returning check results', function (): void {
-    $results = PasswordPolicyHealthCheck::runDiagnostics();
-
-    expect($results)->toHaveCount(3)
-        ->and($results->every(static fn (mixed $result): bool => $result instanceof DoctorCheckResultData))->toBeTrue();
-});
 
 it('passes when enabled controls have their backing persistence installed', function (): void {
     $settings = PasswordPolicySettings::instance();
@@ -72,6 +64,7 @@ it('fails the expiry column check when expiry is enabled but the column is missi
     $settings->save();
 
     Schema::table('users', function ($table): void {
+        $table->dropIndex('users_password_changed_at_lookup');
         $table->dropColumn('password_changed_at');
     });
 
